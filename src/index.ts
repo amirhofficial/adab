@@ -58,6 +58,13 @@ import {
   type MessageRow,
 } from './pages/admin';
 import { searchPage, type SearchResult } from './pages/search';
+import {
+  assistantEnabled,
+  buildSystemPrompt,
+  checkRateLimit,
+  sanitizeTurns,
+  streamAssistant,
+} from './lib/assistant';
 
 type AppEnv = { Bindings: Env };
 const app = new Hono<AppEnv>({ strict: false });
@@ -176,18 +183,34 @@ async function searchAll(env: Env, rawQuery: string): Promise<SearchResult[]> {
 /* -------------------------------------------------------------- میدل‌ور --- */
 
 // بررسی منشأ درخواست‌های تغییردهنده (به‌جای CSRF توکن)
+// ملاک اصلی، هدر استاندارد Sec-Fetch-Site است که مرورگر برای همهٔ درخواست‌ها می‌فرستد
+// و بر خلاف مقایسهٔ Host/Origin پشت پراکسی و دامنه‌های متفاوت هم درست کار می‌کند.
 app.use('*', async (c, next) => {
   if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
+    const fetchSite = (c.req.header('sec-fetch-site') || '').toLowerCase();
+    if (fetchSite === 'cross-site') return c.text('درخواست غیرمجاز است.', 403);
+
+    // مرورگرهای قدیمی ممکن است Sec-Fetch-Site نداشته باشند؛ در آن حالت Origin بررسی می‌شود.
     const origin = c.req.header('origin');
-    if (origin) {
-      const host = new URL(c.req.url).host;
+    if (origin && !fetchSite) {
       let originHost = '';
       try {
-        originHost = new URL(origin).host;
+        originHost = new URL(origin).host.toLowerCase();
       } catch {
         originHost = '';
       }
-      if (originHost && originHost !== host) return c.text('درخواست غیرمجاز است.', 403);
+      if (originHost) {
+        const candidates = [
+          (c.req.header('host') || '').toLowerCase(),
+          (c.req.header('x-forwarded-host') || '').toLowerCase(),
+          new URL(c.req.url).host.toLowerCase(),
+        ].filter(Boolean);
+        const hostname = (value: string) => value.split(':')[0];
+        const allowed = candidates.some(
+          (value) => value === originHost || hostname(value) === hostname(originHost),
+        );
+        if (!allowed) return c.text('درخواست غیرمجاز است.', 403);
+      }
     }
   }
   await next();
@@ -368,6 +391,42 @@ app.post('/contact', async (c) => {
     .bind(values.name, values.email, values.phone, values.subject, values.message)
     .run();
   return c.html(contactPage({ settings, user: c.get('user'), sent: true }).value);
+});
+
+/* ------------------------------------------------------ دستیار هوشمند --- */
+
+app.get('/api/assistant/status', (c) =>
+  c.json({ enabled: assistantEnabled(c.env) }, 200, {
+    'cache-control': 'public, max-age=300',
+  }),
+);
+
+app.post('/api/assistant', async (c) => {
+  if (!assistantEnabled(c.env)) return c.json({ error: 'not_configured' }, 503);
+
+  let payload: { messages?: unknown };
+  try {
+    payload = (await c.req.json()) as { messages?: unknown };
+  } catch {
+    return c.json({ error: 'bad_request' }, 400);
+  }
+
+  const turns = sanitizeTurns(payload?.messages);
+  if (!turns.length) return c.json({ error: 'empty' }, 400);
+
+  const ip =
+    c.req.header('cf-connecting-ip') ||
+    (c.req.header('x-forwarded-for') || '').split(',')[0].trim() ||
+    'unknown';
+  const limit = await checkRateLimit(c.env, ip);
+  if (!limit.allowed) {
+    return c.json({ error: 'rate_limited' }, 429, { 'cache-control': 'no-store' });
+  }
+
+  const settings = await getSettings(c.env);
+  const lastQuestion = turns[turns.length - 1]?.content || '';
+  const system = await buildSystemPrompt(c.env, settings, lastQuestion);
+  return streamAssistant(c.env, system, turns);
 });
 
 /* ---------------------------------------------------------------- جستجو --- */
@@ -1147,6 +1206,24 @@ app.get('/media/*', async (c) => {
   headers.set('etag', object.httpEtag);
   headers.set('cache-control', 'public, max-age=31536000, immutable');
   return new Response(object.body, { headers });
+});
+
+/* -------------------------------------------------------------- آفلاین --- */
+
+// صفحهٔ جایگزین وقتی اینترنت قطع است و صفحهٔ درخواستی در حافظهٔ دستگاه نیست.
+// سرویس‌ورکر همین نشانی را پیش‌کش می‌کند، پس باید با وضعیت ۲۰۰ پاسخ دهد.
+app.get('/offline', async (c) => {
+  const settings = await getSettings(c.env);
+  return c.html(
+    messagePage({
+      settings,
+      user: c.get('user') ?? null,
+      title: 'اتصال اینترنت برقرار نیست',
+      text: 'این صفحه روی دستگاه شما ذخیره نشده است. اتصال خود را بررسی کنید و دوباره تلاش کنید.',
+      href: '/',
+      hrefLabel: 'تلاش دوباره',
+    }).value,
+  );
 });
 
 /* -------------------------------------------------------------- خطاها --- */

@@ -1,0 +1,14 @@
+# هدرهای فایل‌های PWA
+# (Cloudflare Workers Static Assets این فایل را به‌عنوان تنظیمات می‌خواند و خودش را منتشر نمی‌کند)
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/sw.js
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /
+
+/icons/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -13,7 +13,7 @@ if (!password || password.length < 8) {
   process.exit(1);
 }
 
-const iterations = 120_000;
+const iterations = 100_000;
 const salt = randomBytes(16);
 const hash = pbkdf2Sync(password, salt, iterations, 32, 'sha256');
 const stored = `pbkdf2$${iterations}$${salt.toString('base64')}$${hash.toString('base64')}`;

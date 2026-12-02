@@ -4,6 +4,7 @@
  * بدون هیچ تغییری در طراحی حفظ شده‌اند.
  */
 import { html, Html, each, mediaUrl } from './html';
+import { assistantWidget } from './assistantWidget';
 import type { SessionUser, SettingsRow } from '../types';
 
 const SPRITE = `
@@ -31,6 +32,7 @@ const SPRITE = `
     <symbol id="i-camera" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></symbol>
     <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-9 9"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.9 9.9 0 0 1-3.9-.8L3 21l2-4.2A8.4 8.4 0 1 1 21 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></symbol>
     <symbol id="i-logo" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c6-3 14-3 20 2 6-5 14-5 20-2v22c-6-3-14-3-20 2-6-5-14-5-20-2z"/><path d="M24 20v22"/><path d="m24 4 2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z"/></g></symbol>
   </svg>`;
 
@@ -103,8 +105,17 @@ export function layout(opts: LayoutOptions): Html {
   <title>${opts.title}</title>
   <meta name="description" content="${opts.description || 'وب‌سایت رسمی مدرسه شهدای ادب؛ محیطی برای یادگیری، رشد و ساختن فردایی بهتر.'}">
   <meta name="theme-color" content="#0B2A21">
+  <meta name="application-name" content="${siteName}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="${siteName}">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/favicon.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/assistant.css">
   ${rawHead(opts.extraHead)}
 </head>
 <body data-search-endpoint="/api/search"${opts.bodyClass ? html` class="${opts.bodyClass}"` : ''}>
@@ -234,8 +245,18 @@ export function layout(opts: LayoutOptions): Html {
     </div>
   </div>
 
+  ${assistantWidget()}
+
   <script src="/static/js/main.js" defer></script>
+  <script src="/static/js/assistant.js" defer></script>
   ${rawHead(opts.extraJs)}
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js').catch(function () {});
+      });
+    }
+  </script>
 </body>
 </html>`;
 }

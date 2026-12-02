@@ -6,7 +6,7 @@ import type { Context } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import type { Env, Role, SessionUser } from '../types';
 
-const ITERATIONS = 120_000;
+const ITERATIONS = 100_000;
 const COOKIE = 'sa_session';
 const SESSION_DAYS = 7;
 

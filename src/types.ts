@@ -9,6 +9,12 @@ export interface Env {
   SITE_NAME?: string;
   /** فقط برای ساخت نخستین مدیر لازم است (wrangler secret put SETUP_TOKEN) */
   SETUP_TOKEN?: string;
+  /** دستیار هوشمند — کلید سرویس سازگار با OpenAI (wrangler secret put AI_API_KEY) */
+  AI_API_KEY?: string;
+  /** اختیاری: نام مدل، پیش‌فرض gemini-3.8-flash */
+  AI_MODEL?: string;
+  /** اختیاری: آدرس پایهٔ سرویس، پیش‌فرض endpoint سازگار Gemini */
+  AI_BASE_URL?: string;
 }
 
 export interface UserRow {
