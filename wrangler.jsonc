@@ -1,40 +1,28 @@
+
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "shohadaye-adab",
+  "name": "adab",
   "main": "src/index.ts",
   "compatibility_date": "2025-01-01",
-  "compatibility_flags": ["nodejs_compat"],
-
-  // فایل‌های استاتیک (CSS، JS، تصاویر) از پوشه public سرو می‌شوند.
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
   },
-
-  // پایگاه‌داده D1 — مقدار database_id را بعد از ساخت دیتابیس جایگزین کنید.
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "shohadaye-adab",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "10fde50c-fcf8-41e7-9b1c-009effa84777",
       "migrations_dir": "migrations"
     }
   ],
-
-  // فضای ذخیره‌سازی فایل‌ها (R2) — برای آپلود تصاویر و فایل‌ها.
-  "r2_buckets": [
-    {
-      "binding": "MEDIA",
-      "bucket_name": "shohadaye-adab-media"
-    }
-  ],
-
   "observability": {
     "enabled": true
   },
-
   "vars": {
-    // نام نمایشی و مقادیر پیش‌فرض سایت
     "SITE_NAME": "مدرسه شهدای ادب"
   }
 }
