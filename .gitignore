@@ -1,8 +1,7 @@
-node_modules/
+﻿node_modules/
 .wrangler/
 .dev.vars
 dist/
 *.log
 .DS_Store
 shohadaye-adab-cloudflare.zip
-SETUP_TOKEN = 92adb10c0cb2d298ccc12499d2332ecf66ae576a7fccc8e0d090a685aadad478
