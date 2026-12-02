@@ -1,0 +1,134 @@
+/* ==========================================================
+   مدرسه شهدای ادب — pages.css
+   استایل صفحاتی که در پروژه Django قالب نداشتند (اخبار، گالری،
+   تماس، ورود، پنل و مدیریت). همهٔ رنگ‌ها از توکن‌های style.css
+   گرفته شده‌اند تا زبان طراحی تغییر نکند.
+   ========================================================== */
+
+.page-head {
+  padding-block: calc(var(--space-7) + 1rem) var(--space-5);
+  background: var(--color-primary);
+  color: var(--color-on-dark);
+}
+.page-head .link-more { color: var(--color-champagne); }
+.page-head .eyebrow { color: var(--color-gold); margin-top: var(--space-4); }
+.page-head h1 {
+  color: var(--color-on-dark);
+  font-size: clamp(1.6rem, 5vw, 2.25rem);
+  line-height: 1.6;
+  font-weight: 800;
+  margin-top: var(--space-1);
+}
+.page-head p { color: var(--color-on-dark-muted); margin-top: var(--space-2); max-width: 46rem; }
+
+.prose { max-width: 46rem; margin-inline: auto; display: grid; gap: var(--space-4); }
+.prose p { color: var(--color-muted); line-height: 2.1; }
+.prose h2 { font-size: 1.25rem; color: var(--color-primary); margin-top: var(--space-4); }
+.prose .lead { font-size: 1.0625rem; color: var(--color-text); }
+
+.article-media { border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-sm); }
+.article-media img { width: 100%; height: auto; }
+.article-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+  font-size: .8125rem; color: var(--color-muted);
+}
+
+.list-grid { display: grid; gap: var(--space-4); }
+@media (min-width: 768px) { .list-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.panel-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-sm);
+}
+.panel-card h2 { font-size: 1.125rem; color: var(--color-primary); margin-bottom: var(--space-3); }
+.panel-card h3 { font-size: 1rem; color: var(--color-primary); }
+
+.badge {
+  display: inline-block; font-size: .6875rem; line-height: 1.8;
+  padding: 0 .55rem; border-radius: 999px;
+  background: var(--color-background); color: var(--color-gold-text);
+  border: 1px solid var(--color-border-dark); font-weight: 700;
+}
+.badge--dark { background: rgb(251 249 246 / .1); color: var(--color-champagne); border-color: var(--color-border-dark); }
+
+/* ---------- فرم‌ها ---------- */
+.form-grid { display: grid; gap: var(--space-4); }
+.form-grid--2 { grid-template-columns: 1fr; }
+@media (min-width: 640px) { .form-grid--2 { grid-template-columns: 1fr 1fr; } }
+.field { display: grid; gap: var(--space-2); }
+.field label { font-weight: 700; font-size: .875rem; color: var(--color-primary); }
+.field input, .field select, .field textarea {
+  width: 100%; min-height: 2.875rem; padding: .625rem .875rem;
+  border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+  background: var(--color-surface); color: var(--color-text); font: inherit;
+}
+.field textarea { min-height: 8rem; resize: vertical; line-height: 1.9; }
+.field input:focus, .field select:focus, .field textarea:focus {
+  outline: none; border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px rgb(213 171 110 / .28);
+}
+.form-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.form-hint { font-size: .8125rem; color: var(--color-muted); }
+
+.alert { border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); font-size: .9375rem; border: 1px solid; }
+.alert--ok { background: #EAF3EC; border-color: #BCD8C2; color: #20492B; }
+.alert--error { background: #FBECEA; border-color: #E8C0BA; color: #7A2A20; }
+
+.muted { color: var(--color-muted); }
+.small { font-size: .8125rem; }
+.stack { display: grid; gap: var(--space-4); }
+.stack--sm { display: grid; gap: var(--space-2); }
+
+/* ---------- ورود / پنل ---------- */
+.auth-wrap { max-width: 26rem; margin-inline: auto; }
+.auth-card { display: grid; gap: var(--space-4); }
+.auth-card .brand__mark { width: 2.75rem; height: 2.75rem; color: var(--color-gold); }
+
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.panel-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-4); }
+.panel-tabs a {
+  display: inline-flex; align-items: center; min-height: 2.5rem; padding-inline: var(--space-4);
+  border-radius: 999px; border: 1px solid var(--color-border); font-size: .875rem;
+  background: var(--color-surface); transition: background-color .18s, border-color .18s;
+}
+.panel-tabs a:hover, .panel-tabs a[aria-current] { background: var(--color-champagne); border-color: var(--color-gold); color: var(--color-primary); font-weight: 700; }
+
+/* ---------- جدول‌ها و پنل مدیریت ---------- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.data-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.data-table th, .data-table td { padding: .75rem; border-bottom: 1px solid var(--color-border); text-align: start; vertical-align: top; }
+.data-table th { background: var(--color-background); font-weight: 700; color: var(--color-primary); white-space: nowrap; }
+.data-table tr:last-child td { border-bottom: 0; }
+
+.admin-shell { display: grid; gap: var(--space-5); }
+@media (min-width: 1024px) { .admin-shell { grid-template-columns: 15rem 1fr; align-items: start; } }
+.admin-nav {
+  display: grid; gap: 2px; background: var(--color-surface);
+  border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  padding: var(--space-2);
+}
+@media (min-width: 1024px) { .admin-nav { position: sticky; top: 5.5rem; } }
+.admin-nav a { display: flex; justify-content: space-between; padding: .65rem .75rem; border-radius: var(--radius-sm); font-size: .9375rem; }
+.admin-nav a:hover { background: var(--color-background); }
+.admin-nav a[aria-current] { background: var(--color-primary); color: var(--color-on-dark); }
+
+.kpi-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); }
+@media (min-width: 768px) { .kpi-row { grid-template-columns: repeat(4, 1fr); } }
+.kpi { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-4); }
+.kpi strong { display: block; font-size: 1.5rem; color: var(--color-primary); line-height: 1.5; }
+.kpi span { font-size: .8125rem; color: var(--color-muted); }
+
+.inline-form { display: inline; }
+.link-danger { color: #8A2F25; font-weight: 700; font-size: .8125rem; background: none; border: 0; padding: 0; cursor: pointer; }
+.thumb { width: 4rem; height: 3rem; object-fit: cover; border-radius: var(--radius-sm); background: var(--color-secondary); }
+.checkbox-row { display: flex; align-items: center; gap: var(--space-2); font-size: .9375rem; }
+.checkbox-row input { width: 1.15rem; height: 1.15rem; }
+
+/* ---------- گالری کامل ---------- */
+.gallery-all { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); }
+@media (min-width: 768px) { .gallery-all { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1024px) { .gallery-all { grid-template-columns: repeat(4, 1fr); } }
+.gallery-all .gallery__item { aspect-ratio: 4 / 3; }
