@@ -14,7 +14,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "shohadaye-adab",
+      "database_name": "adab",
       "database_id": "10fde50c-fcf8-41e7-9b1c-009effa84777",
       "migrations_dir": "migrations"
     }
