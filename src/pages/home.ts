@@ -168,6 +168,26 @@ export function homePage(opts: {
   </div>
 </section>
 
+<!-- ============ ADMISSION RESULT ============ -->
+${settings.admission_open === 0
+  ? ''
+  : html`<section class="section admission-home" id="admission-result" aria-labelledby="admission-home-title">
+  <div class="container">
+    <div class="panel-card admission-home__card reveal">
+      <div>
+        <span class="eyebrow">پذیرش</span>
+        <h2 class="section-title" id="admission-home-title">استعلام نتیجهٔ پذیرش</h2>
+        <p class="muted">دانش‌آموزان تازه‌وارد با نام کاربری و رمز عبوری که مدرسه به آن‌ها داده است، نتیجهٔ آزمون ورودی را می‌بینند.</p>
+      </div>
+      <form class="admission-home__form" method="post" action="/admission-result">
+        <div class="field"><label for="home-username">نام کاربری</label><input id="home-username" name="username" required maxlength="60" autocomplete="username"></div>
+        <div class="field"><label for="home-password">رمز عبور</label><input id="home-password" name="password" type="password" required autocomplete="current-password"></div>
+        <button class="btn btn--primary" type="submit">مشاهدهٔ نتیجه</button>
+      </form>
+    </div>
+  </div>
+</section>`}
+
 <!-- ============ ABOUT ============ -->
 <section class="section" id="about" aria-labelledby="about-title">
   <div class="container about">

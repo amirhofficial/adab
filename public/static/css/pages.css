@@ -344,3 +344,12 @@ select[multiple] { min-height: 8rem; }
 .panel-card > h2 + p.muted { line-height: 2; }
 .list-grid .panel-card h2 { line-height: 1.8; }
 .article-meta time { font-variant-numeric: tabular-nums; }
+
+/* ---- استعلام نتیجهٔ پذیرش در صفحهٔ اصلی ---- */
+.admission-home__card { display: grid; gap: var(--space-4); align-items: center; }
+@media (min-width: 900px) { .admission-home__card { grid-template-columns: 1fr 1.05fr; gap: var(--space-6); } }
+.admission-home__card .section-title { margin-bottom: var(--space-2); }
+.admission-home__form { display: grid; gap: var(--space-3); }
+@media (min-width: 640px) { .admission-home__form { grid-template-columns: 1fr 1fr; align-items: end; } }
+.admission-home__form .btn { justify-self: start; }
+@media (min-width: 640px) { .admission-home__form .btn { grid-column: 1 / -1; } }

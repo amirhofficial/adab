@@ -1108,25 +1108,25 @@ export function admissionResultPage(opts: {
     note: string;
     classroom: string | null;
   };
-  values?: { full_name: string; username: string };
+  values?: { username: string };
   error?: string;
   open: boolean;
 }): Html {
   const body = html`
-${pageHero('استعلام نتیجهٔ پذیرش', 'دانش‌آموزان تازه‌وارد می‌توانند با نام و نام کاربری، نتیجهٔ آزمون ورودی خود را ببینند.', 'پذیرش', '/')}
+${pageHero('استعلام نتیجهٔ پذیرش', 'دانش‌آموزان تازه‌وارد با نام کاربری و رمز عبوری که مدرسه به آن‌ها داده است، نتیجهٔ آزمون ورودی را می‌بینند.', 'پذیرش', '/')}
 <section class="section"><div class="container narrow">
   ${!opts.open
     ? html`<div class="panel-card">${empty('سامانهٔ استعلام نتیجه در حال حاضر بسته است.')}</div>`
     : html`
-    <form class="panel-card stack" method="post" action="/admission-result/">
-      <h2>مشخصات خود را وارد کن</h2>
+    <form class="panel-card stack" method="post" action="/admission-result">
+      <h2>نام کاربری و رمز عبور خود را وارد کن</h2>
       ${opts.error ? html`<p class="alert alert--error">${opts.error}</p>` : ''}
       <div class="form-grid form-grid--2">
-        <div class="field"><label for="full_name">نام و نام خانوادگی</label><input id="full_name" name="full_name" required maxlength="150" value="${opts.values?.full_name || ''}"></div>
-        <div class="field"><label for="username">نام کاربری</label><input id="username" name="username" required maxlength="60" value="${opts.values?.username || ''}"></div>
+        <div class="field"><label for="username">نام کاربری</label><input id="username" name="username" required maxlength="60" autocomplete="username" value="${opts.values?.username || ''}"></div>
+        <div class="field"><label for="password">رمز عبور</label><input id="password" name="password" type="password" required autocomplete="current-password"></div>
       </div>
       <div class="form-actions"><button class="btn btn--primary" type="submit">مشاهدهٔ نتیجه</button></div>
-      <p class="form-hint">همان نام و نام کاربری‌ای را وارد کن که مدرسه در اختیارت گذاشته است.</p>
+      <p class="form-hint">نام کاربری و رمز عبور را مدرسه در اختیارت گذاشته است.</p>
     </form>`}
   ${opts.result
     ? html`<div class="result-hero ${opts.result.status === 'accepted' ? 'result-hero--ok' : opts.result.status === 'rejected' ? 'result-hero--no' : ''}" style="margin-top:1rem">
@@ -1140,6 +1140,7 @@ ${pageHero('استعلام نتیجهٔ پذیرش', 'دانش‌آموزان ت
         ${opts.result.exam_score ? html`<p>نمرهٔ آزمون: <strong>${faDigits(opts.result.exam_score)}</strong></p>` : ''}
         ${opts.result.note ? html`<p class="alert alert--info">${opts.result.note}</p>` : ''}
         <p class="small ltr">${opts.result.username}</p>
+        <p class="muted small">این نتیجه فقط با نام کاربری و رمز عبور شما قابل مشاهده است.</p>
       </div>`
     : ''}
 </div></section>`;

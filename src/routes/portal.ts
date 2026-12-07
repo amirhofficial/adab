@@ -727,9 +727,9 @@ export function registerPortal(app: App): void {
   app.post('/admission-result', async (c) => {
     const settings = await getSettings(c.env);
     const body = await c.req.parseBody();
-    const fullName = str(body, 'full_name');
     const username = str(body, 'username');
-    const values = { full_name: fullName, username };
+    const password = str(body, 'password');
+    const values = { username };
     if (Number(settings.admission_open ?? 1) !== 1) {
       return c.html(admissionResultPage({ settings, user: c.get('user'), open: false, values }).value);
     }
@@ -737,9 +737,10 @@ export function registerPortal(app: App): void {
       c.env.DB,
       `SELECT ar.*, c.name AS classroom FROM admission_results ar
          LEFT JOIN classrooms c ON c.id = ar.classroom_id
-        WHERE ar.is_published = 1 AND trim(ar.full_name) = trim(?) AND trim(ar.username) = trim(?)`,
-      fullName,
+        WHERE ar.is_published = 1 AND trim(ar.username) = trim(?) AND trim(ar.national_code) <> ''
+          AND trim(ar.national_code) = trim(?)`,
       username,
+      password,
     );
     if (!row) {
       return c.html(
@@ -748,7 +749,7 @@ export function registerPortal(app: App): void {
           user: c.get('user'),
           open: true,
           values,
-          error: 'مشخصاتی با این نام و نام کاربری پیدا نشد. دقت کن و دوباره تلاش کن یا با مدرسه تماس بگیر.',
+          error: 'مشخصاتی با این نام کاربری و رمز عبور پیدا نشد. دقت کن و دوباره تلاش کن یا با مدرسه تماس بگیر.',
         }).value,
         404,
       );

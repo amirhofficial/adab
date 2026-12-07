@@ -210,7 +210,7 @@ export function adminAdmissionResults(opts: {
           <option value="">— تعیین نشده —</option>
           ${each(opts.classrooms, (c) => html`<option value="${c.id}"${item?.classroom_id === c.id ? html` selected` : ''}>${c.name}</option>`)}
         </select></div>
-        <div class="field"><label for="a-national">کد ملی (اختیاری)</label><input id="a-national" name="national_code" value="${item?.national_code || ''}"></div>
+        <div class="field"><label for="a-national">رمز عبور (کد ملی دانش‌آموز)</label><input id="a-national" name="national_code" required maxlength="20" value="${item?.national_code || ''}"></div>
       </div>
       <div class="field"><label for="a-note">توضیح برای دانش‌آموز</label><textarea id="a-note" name="note" maxlength="1000" style="min-height:3rem">${item?.note || ''}</textarea></div>
       <label class="checkbox-row"><input type="checkbox" name="is_published"${!item || item.is_published ? html` checked` : ''}> نتیجه قابل مشاهده باشد</label>
@@ -222,7 +222,7 @@ export function adminAdmissionResults(opts: {
     ${opts.error ? html`<p class="alert alert--error">${opts.error}</p>` : ''}
     <section class="panel-card stack--sm">
       <div class="panel-head"><h2>نتایج پذیرش دانش‌آموزان تازه‌وارد</h2><span class="badge">${faDigits(opts.items.length)} نتیجه</span></div>
-      <p class="form-hint">دانش‌آموزان با «نام» و «نام کاربری» در صفحهٔ «استعلام نتیجهٔ پذیرش» نتیجه را می‌بینند.</p>
+      <p class="form-hint">دانش‌آموزان با «نام کاربری» و «رمز عبور» (همان کد ملی) در صفحهٔ «استعلام نتیجهٔ پذیرش» نتیجه را می‌بینند. برای نتیجهٔ دیده‌شدن، رمز عبور الزامی است.</p>
       ${opts.items.length
         ? html`<div class="table-wrap"><table class="data-table">
             <thead><tr><th>نام</th><th>نام کاربری</th><th>نمره</th><th>کلاس</th><th>نتیجه</th><th>نمایش</th><th>عملیات</th></tr></thead>
