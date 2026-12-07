@@ -8,6 +8,7 @@ import type {
   Env,
   ExamRow,
   PrincipalRow,
+  ReportCardRow,
   SessionUser,
   SubjectRow,
 } from '../types';
@@ -15,12 +16,14 @@ import { hashPassword } from '../lib/auth';
 import { getSettings } from '../lib/db';
 import { count, one, query, run } from '../lib/sql';
 import { storeUpload } from '../lib/media';
+import { parseJalaliDate } from '../lib/jalali';
 import {
   adminAdmissionResultEdit,
   adminAdmissionResults,
   adminContests,
   adminExams,
   adminPrincipals,
+  adminReportCards,
   adminUserEdit,
   adminUsersFull,
   type AdminUserFull,
@@ -449,7 +452,7 @@ export function registerAdminExtra(app: App): void {
     const title = formText(fd, 'title');
     if (!title) return c.redirect('/admin/contests?error=' + encodeURIComponent('عنوان مسابقه الزامی است.'));
     await c.env.DB.prepare('INSERT INTO contests (title, description, deadline, is_open) VALUES (?, ?, ?, 1)')
-      .bind(title, formText(fd, 'description'), formText(fd, 'deadline'))
+      .bind(title, formText(fd, 'description'), parseJalaliDate(formText(fd, 'deadline')))
       .run();
     return c.redirect('/admin/contests?ok=' + encodeURIComponent('مسابقه ساخته شد.'));
   });
@@ -473,6 +476,73 @@ export function registerAdminExtra(app: App): void {
       .bind(['new', 'approved', 'rejected'].includes(status) ? status : 'new', formText(fd, 'admin_note'), Number(c.req.param('id')))
       .run();
     return c.redirect('/admin/contests?ok=' + encodeURIComponent('بررسی اثر ذخیره شد.'));
+  });
+
+  /* ============================================================ کارنامه‌ها */
+  async function reportCardData(env: Env) {
+    const [students, items] = await Promise.all([
+      query<{ id: number; full_name: string; classroom: string | null }>(
+        env.DB,
+        `SELECT s.id, u.full_name, c.name AS classroom FROM students s
+           JOIN users u ON u.id = s.user_id LEFT JOIN classrooms c ON c.id = s.classroom_id
+          WHERE u.is_active = 1 ORDER BY c.name, u.full_name`,
+      ),
+      query<ReportCardRow>(
+        env.DB,
+        `SELECT rc.*, u.full_name AS student_name, c.name AS classroom
+           FROM report_cards rc JOIN students s ON s.id = rc.student_id
+           JOIN users u ON u.id = s.user_id LEFT JOIN classrooms c ON c.id = s.classroom_id
+          ORDER BY rc.created_at DESC, rc.id DESC`,
+      ),
+    ]);
+    return { students, items };
+  }
+
+  app.get('/admin/report-cards', async (c) => {
+    const settings = await getSettings(c.env);
+    const { students, items } = await reportCardData(c.env);
+    return c.html(
+      adminReportCards({
+        settings,
+        user: c.get('user') as SessionUser,
+        students,
+        items,
+        ok: c.req.query('ok'),
+        error: c.req.query('error'),
+      }).value,
+    );
+  });
+
+  app.post('/admin/report-cards', async (c) => {
+    const fd = await c.req.formData();
+    const studentId = formNum(fd, 'student_id');
+    const title = formText(fd, 'title');
+    const file = fd.get('file');
+    if (!studentId || !title) {
+      return c.redirect('/admin/report-cards?error=' + encodeURIComponent('دانش‌آموز و عنوان کارنامه الزامی است.'));
+    }
+    if (!(file instanceof File) || !file.size) {
+      return c.redirect('/admin/report-cards?error=' + encodeURIComponent('فایل کارنامه را انتخاب کن.'));
+    }
+    const settings = await getSettings(c.env);
+    try {
+      const stored = await storeUpload(c.env, file, `report-cards/${studentId}`, Math.max(5, Number(settings.teacher_upload_mb) || 20) * 1024 * 1024);
+      const user = c.get('user') as SessionUser;
+      await c.env.DB.prepare(
+        `INSERT INTO report_cards (student_id, title, term, file_key, file_name, size, mime, uploaded_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+        .bind(studentId, title, formText(fd, 'term'), stored.key, file.name, stored.size, file.type || '', user.id)
+        .run();
+    } catch (err) {
+      return c.redirect('/admin/report-cards?error=' + encodeURIComponent((err as Error).message));
+    }
+    return c.redirect('/admin/report-cards?ok=' + encodeURIComponent('کارنامه بارگذاری شد و برای دانش‌آموز قابل مشاهده است.'));
+  });
+
+  app.post('/admin/report-cards/:id/delete', async (c) => {
+    await c.env.DB.prepare('DELETE FROM report_cards WHERE id = ?').bind(Number(c.req.param('id'))).run();
+    return c.redirect('/admin/report-cards?ok=' + encodeURIComponent('کارنامه حذف شد.'));
   });
 
   /* ============================================================= آزمون‌ها */

@@ -10,6 +10,7 @@ import type {
   ContestSubmissionRow,
   ExamRow,
   PrincipalRow,
+  ReportCardRow,
   SessionUser,
   SettingsRow,
   SubjectRow,
@@ -336,7 +337,7 @@ export function adminContests(opts: {
       <form class="stack" method="post" action="/admin/contests">
         <div class="form-grid form-grid--2">
           <div class="field"><label for="c-title">عنوان مسابقه</label><input id="c-title" name="title" required maxlength="180"></div>
-          <div class="field"><label for="c-deadline">مهلت (میلادی)</label><input id="c-deadline" name="deadline" type="date"></div>
+          <div class="field"><label for="c-deadline">مهلت (شمسی)</label><input id="c-deadline" name="deadline" inputmode="numeric" placeholder="۱۴۰۴/۱۰/۱۲"></div>
         </div>
         <div class="field"><label for="c-description">توضیح</label><textarea id="c-description" name="description" maxlength="2000" style="min-height:3rem"></textarea></div>
         <div class="form-actions"><button class="btn btn--dark" type="submit">افزودن مسابقه</button></div>
@@ -394,4 +395,50 @@ export function adminExams(opts: {
       <p class="muted small">ساخت و تصحیح آزمون در پنل دبیر انجام می‌شود. این صفحه فقط نمای نظارتی مدیر است. برای فعال‌کردن دستیار هوشمند تصحیح، کلید OPENAI_API_KEY را در بخش Secrets تنظیم کنید.</p>
     </section>`;
   return adminShell({ ...opts, path: 'exams', title: 'آزمون‌ها', description: 'نمای نظارتی آزمون‌های همهٔ دبیران', content });
+}
+
+/* --------------------------------------------------------------- کارنامه --- */
+
+export function adminReportCards(opts: {
+  settings: SettingsRow;
+  user: SessionUser;
+  students: { id: number; full_name: string; classroom: string | null }[];
+  items: ReportCardRow[];
+  ok?: string;
+  error?: string;
+}): Html {
+  const content = html`
+    ${opts.ok ? html`<p class="alert alert--ok">${opts.ok}</p>` : ''}
+    ${opts.error ? html`<p class="alert alert--error">${opts.error}</p>` : ''}
+    <section class="panel-card stack--sm">
+      <div class="panel-head"><h2>کارنامه‌های بارگذاری‌شده</h2><span class="badge">${faDigits(opts.items.length)} فایل</span></div>
+      ${opts.items.length
+        ? html`<div class="table-wrap"><table class="data-table">
+            <thead><tr><th>دانش‌آموز</th><th>کلاس</th><th>عنوان</th><th>ترم/دوره</th><th>حجم</th><th>تاریخ</th><th>فایل</th><th>عملیات</th></tr></thead>
+            <tbody>${each(opts.items, (r) => html`<tr>
+              <td>${r.student_name || '—'}</td><td>${r.classroom || '—'}</td>
+              <td>${r.title}</td><td>${r.term || '—'}</td>
+              <td class="ltr">${formatBytes(r.size)}</td><td class="ltr">${faDate(r.created_at)}</td>
+              <td><a href="/media/${r.file_key}" target="_blank" rel="noopener">مشاهده</a></td>
+              <td><form class="inline-form" method="post" action="/admin/report-cards/${r.id}/delete" onsubmit="return confirm('این کارنامه حذف شود؟')"><button class="link-danger" type="submit">حذف</button></form></td>
+            </tr>`)}</tbody>
+          </table></div>`
+        : html`<p class="muted">هنوز کارنامه‌ای بارگذاری نشده است.</p>`}
+    </section>
+
+    <form class="panel-card stack" method="post" action="/admin/report-cards" enctype="multipart/form-data">
+      <h2>بارگذاری کارنامه برای دانش‌آموز</h2>
+      <p class="form-hint">فایل کارنامه را انتخاب کن؛ بعد از بارگذاری، همان دانش‌آموز می‌تواند آن را در پنل خودش ببیند.</p>
+      <div class="form-grid form-grid--2">
+        <div class="field"><label for="rc-student">دانش‌آموز</label><select id="rc-student" name="student_id" required>
+          <option value="">— انتخاب دانش‌آموز —</option>
+          ${each(opts.students, (s) => html`<option value="${s.id}">${s.full_name}${s.classroom ? ' — ' + s.classroom : ''}</option>`)}
+        </select></div>
+        <div class="field"><label for="rc-term">ترم / دوره (اختیاری)</label><input id="rc-term" name="term" maxlength="80" placeholder="نوبت اول ۱۴۰۴"></div>
+      </div>
+      <div class="field"><label for="rc-title">عنوان کارنامه</label><input id="rc-title" name="title" required maxlength="150" placeholder="کارنامهٔ نوبت اول"></div>
+      <div class="field"><label for="rc-file">فایل کارنامه (PDF یا تصویر)</label><input id="rc-file" name="file" type="file" accept="application/pdf,image/*" required><span class="form-hint">بدون اتصال R2، سقف فایل ۲ مگابایت است.</span></div>
+      <div class="form-actions"><button class="btn btn--dark" type="submit">بارگذاری کارنامه</button></div>
+    </form>`;
+  return adminShell({ ...opts, path: 'report-cards', title: 'کارنامه‌ها', description: 'بارگذاری و مدیریت کارنامه‌های دانش‌آموزان', content });
 }

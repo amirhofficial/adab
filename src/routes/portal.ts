@@ -16,6 +16,7 @@ import type {
   MaterialRow,
   MessageRow,
   QuestionRow,
+  ReportCardRow,
   SessionUser,
   StudentProfile,
   SubjectRow,
@@ -24,6 +25,7 @@ import { isAdmin } from '../lib/auth';
 import { getSettings } from '../lib/db';
 import { count, minutesBetween, nowLocal, one, parseJson, query, run, todayLocal } from '../lib/sql';
 import { formatBytes, storeUpload } from '../lib/media';
+import { parseJalaliDate, parseJalaliDateTime } from '../lib/jalali';
 import { analyzeSelfTest, SELF_TEST_QUESTIONS } from '../data/self-test';
 import { aiAvailable, suggestGrade } from '../lib/ai';
 import {
@@ -38,6 +40,7 @@ import {
   studentGradesPage,
   studentHomePage,
   studentMaterialsPage,
+  studentReportCardsPage,
   studentMessagesPage,
   teacherAttendancePage,
   teacherExamFormPage,
@@ -288,6 +291,20 @@ export function registerPortal(app: App): void {
   });
 
   /* ==================================================== دانش‌آموز: کارنامه */
+  app.get('/panel/report-cards', async (c) => {
+    const user = c.get('user') as SessionUser;
+    const settings = await getSettings(c.env);
+    const profile = await studentProfile(c.env, user.id);
+    const rows = profile
+      ? await query<ReportCardRow>(
+          c.env.DB,
+          'SELECT * FROM report_cards WHERE student_id = ? ORDER BY created_at DESC, id DESC',
+          profile.id,
+        )
+      : [];
+    return c.html(studentReportCardsPage({ settings, user, rows }).value);
+  });
+
   app.get('/panel/grades', async (c) => {
     const user = c.get('user') as SessionUser;
     const settings = await getSettings(c.env);
@@ -871,7 +888,7 @@ export function registerPortal(app: App): void {
     const info = await teacherInfo(c.env, user.id);
     if (!info) return c.redirect('/teacher/');
     return c.html(
-      teacherExamFormPage({ settings, user, classrooms: info.classrooms, subjects: info.subjects }).value,
+      teacherExamFormPage({ settings, user, classrooms: info.classrooms, subjects: info.subjects, error: c.req.query('error') }).value,
     );
   });
 
@@ -885,11 +902,18 @@ export function registerPortal(app: App): void {
     if (!title || !info.classrooms.some((cl) => cl.id === classroomId)) {
       return c.redirect('/teacher/exams/new?error=' + encodeURIComponent('عنوان و کلاس معتبر الزامی است.'));
     }
+    const rawStart = str(body, 'starts_at');
+    const rawEnd = str(body, 'ends_at');
+    const startsAt = parseJalaliDateTime(rawStart);
+    const endsAt = parseJalaliDateTime(rawEnd);
+    if ((rawStart && !startsAt) || (rawEnd && !endsAt)) {
+      return c.redirect('/teacher/exams/new?error=' + encodeURIComponent('تاریخ شروع/پایان معتبر نیست؛ نمونه: ۱۴۰۴/۱۰/۱۲ ۰۸:۳۰'));
+    }
     const inserted = await run(
       c.env.DB,
       `INSERT INTO exams (title, description, instructions, subject_id, classroom_id, teacher_id,
-        duration_minutes, starts_at, ends_at, allow_back, shuffle_questions, show_result, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        duration_minutes, starts_at, ends_at, exam_mode, allow_back, shuffle_questions, show_result, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       title,
       str(body, 'description'),
       str(body, 'instructions'),
@@ -897,8 +921,9 @@ export function registerPortal(app: App): void {
       classroomId,
       user.id,
       Math.max(1, Math.min(300, num(body, 'duration_minutes', 30))),
-      str(body, 'starts_at').replace('T', ' '),
-      str(body, 'ends_at').replace('T', ' '),
+      startsAt,
+      endsAt,
+      str(body, 'exam_mode') === 'descriptive' ? 'descriptive' : 'mcq',
       bool(body, 'allow_back') ? 1 : 0,
       bool(body, 'shuffle_questions') ? 1 : 0,
       bool(body, 'show_result') ? 1 : 0,
@@ -942,9 +967,16 @@ export function registerPortal(app: App): void {
     const body = await c.req.parseBody();
     const classroomId = num(body, 'classroom_id', exam.classroom_id);
     if (!info.classrooms.some((cl) => cl.id === classroomId)) return c.redirect(`/teacher/exams/${id}`);
+    const rawStart = str(body, 'starts_at');
+    const rawEnd = str(body, 'ends_at');
+    const startsAt = parseJalaliDateTime(rawStart);
+    const endsAt = parseJalaliDateTime(rawEnd);
+    if ((rawStart && !startsAt) || (rawEnd && !endsAt)) {
+      return c.redirect(`/teacher/exams/${id}?error=` + encodeURIComponent('تاریخ شروع/پایان معتبر نیست؛ نمونه: ۱۴۰۴/۱۰/۱۲ ۰۸:۳۰'));
+    }
     await c.env.DB.prepare(
       `UPDATE exams SET title = ?, description = ?, instructions = ?, subject_id = ?, classroom_id = ?,
-        duration_minutes = ?, starts_at = ?, ends_at = ?, allow_back = ?, shuffle_questions = ?, show_result = ?, status = ?
+        duration_minutes = ?, starts_at = ?, ends_at = ?, exam_mode = ?, allow_back = ?, shuffle_questions = ?, show_result = ?, status = ?
        WHERE id = ? AND teacher_id = ?`,
     )
       .bind(
@@ -954,8 +986,9 @@ export function registerPortal(app: App): void {
         num(body, 'subject_id') || null,
         classroomId,
         Math.max(1, Math.min(300, num(body, 'duration_minutes', exam.duration_minutes))),
-        str(body, 'starts_at').replace('T', ' '),
-        str(body, 'ends_at').replace('T', ' '),
+        startsAt,
+        endsAt,
+        str(body, 'exam_mode') === 'descriptive' ? 'descriptive' : 'mcq',
         bool(body, 'allow_back') ? 1 : 0,
         bool(body, 'shuffle_questions') ? 1 : 0,
         bool(body, 'show_result') ? 1 : 0,
@@ -1005,7 +1038,12 @@ export function registerPortal(app: App): void {
     const body = await c.req.parseBody();
     const prompt = str(body, 'prompt');
     if (!prompt) return c.redirect(`/teacher/exams/${exam.id}/questions`);
-    const kind = ['mcq', 'short', 'essay', 'image'].includes(str(body, 'kind')) ? str(body, 'kind') : 'essay';
+    let kind = ['mcq', 'short', 'essay', 'image'].includes(str(body, 'kind')) ? str(body, 'kind') : 'essay';
+    if (exam.exam_mode === 'descriptive') {
+      if (kind === 'mcq') kind = 'essay';
+    } else if (kind !== 'mcq' && kind !== 'image') {
+      kind = 'mcq';
+    }
     const options = [1, 2, 3, 4].map((i) => str(body, `opt${i}`)).filter(Boolean);
     let imageKey = '';
     const file = fileOf(body, 'image');
@@ -1203,7 +1241,9 @@ export function registerPortal(app: App): void {
     if (!info) return c.redirect('/teacher/');
     const requested = Number(c.req.query('class'));
     const selected = info.classrooms.find((cl) => cl.id === requested) || info.classrooms[0] || null;
-    const date = /^\d{4}-\d{2}-\d{2}$/.test(c.req.query('date') || '') ? (c.req.query('date') as string) : todayLocal();
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(c.req.query('date') || '')
+      ? (c.req.query('date') as string)
+      : parseJalaliDate(c.req.query('date') || '') || todayLocal();
     let students: { id: number; full_name: string; student_number: string | null; status: string; note: string }[] = [];
     if (selected) {
       students = await query<{ id: number; full_name: string; student_number: string | null; status: string; note: string }>(
@@ -1240,9 +1280,9 @@ export function registerPortal(app: App): void {
     if (!info.classrooms.some((cl) => cl.id === classroomId)) {
       return c.redirect('/teacher/attendance/?error=' + encodeURIComponent('کلاس مجاز نیست.'));
     }
-    const date = str(body, 'date');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      return c.redirect('/teacher/attendance/?error=' + encodeURIComponent('تاریخ معتبر نیست.'));
+    const date = parseJalaliDate(str(body, 'date'));
+    if (!date) {
+      return c.redirect('/teacher/attendance/?error=' + encodeURIComponent('تاریخ معتبر نیست؛ تاریخ شمسی را مثل ۱۴۰۴/۱۰/۱۲ وارد کن.'));
     }
     const students = await query<{ id: number }>(c.env.DB, 'SELECT id FROM students WHERE classroom_id = ?', classroomId);
     const allowed = new Set(students.map((s) => s.id));

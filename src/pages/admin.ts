@@ -6,7 +6,7 @@
 import { html, each, Html, mediaUrl } from '../lib/html';
 import { layout, mediaImage, pageHero } from '../lib/layout';
 import { roleLabel } from '../lib/auth';
-import { faDate, faDigits } from '../lib/jalali';
+import { faDate, faDigits, faInputDate } from '../lib/jalali';
 import type {
   AchievementRow,
   AnnouncementRow,
@@ -36,6 +36,7 @@ const NAV: { href: string; label: string; key: string; group?: string; icon?: st
   { href: '/admin/announcements', label: 'اطلاعیه‌ها', key: 'announcements', group: 'محتوای سایت', icon: '📣' },
   { href: '/admin/media', label: 'فایل‌ها و تصاویر', key: 'media', group: 'محتوای سایت', icon: '📁' },
   { href: '/admin/users', label: 'کاربران', key: 'users', group: 'مدرسه', icon: '👥' },
+  { href: '/admin/report-cards', label: 'کارنامه‌ها', key: 'report-cards', group: 'مدرسه', icon: '📄' },
   { href: '/admin/admission-results', label: 'نتایج پذیرش', key: 'admission-results', group: 'مدرسه', icon: '✅' },
   { href: '/admin/admissions', label: 'درخواست‌های ثبت‌نام', key: 'admissions', group: 'مدرسه', icon: '📝' },
   { href: '/admin/principals', label: 'مدیران مدرسه', key: 'principals', group: 'مدرسه', icon: '🎓' },
@@ -184,7 +185,7 @@ export function adminNewsForm(opts: {
         <div class="field"><label for="category">دسته</label><input id="category" name="category" maxlength="50" value="${n?.category || 'اطلاعیه'}" list="news-categories">
           <datalist id="news-categories"><option value="اطلاعیه"><option value="رویداد"><option value="افتخارات"><option value="آموزشی"></datalist>
         </div>
-        <div class="field"><label for="published_at">تاریخ انتشار</label><input id="published_at" name="published_at" type="date" value="${n?.published_at || ''}"></div>
+        <div class="field"><label for="published_at">تاریخ انتشار (شمسی)</label><input id="published_at" name="published_at" inputmode="numeric" placeholder="۱۴۰۴/۱۰/۱۲" value="${n ? faInputDate(n.published_at) : ''}"></div>
       </div>
       <div class="field"><label for="summary">خلاصه</label><textarea id="summary" name="summary" maxlength="400" style="min-height:4.5rem">${n?.summary || ''}</textarea></div>
       <div class="field"><label for="body">متن کامل</label><textarea id="body" name="body" maxlength="20000" style="min-height:12rem">${n?.body || ''}</textarea></div>

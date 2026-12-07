@@ -153,6 +153,7 @@ export interface ExamRow {
   duration_minutes: number;
   starts_at: string;
   ends_at: string;
+  exam_mode: 'mcq' | 'descriptive' | string;
   allow_back: number;
   shuffle_questions: number;
   show_result: number;
@@ -282,6 +283,21 @@ export interface AdmissionResultRow {
   is_published: number;
   created_at: string;
   updated_at: string;
+  classroom?: string | null;
+}
+
+export interface ReportCardRow {
+  id: number;
+  student_id: number;
+  title: string;
+  term: string;
+  file_key: string;
+  file_name: string;
+  size: number;
+  mime: string;
+  uploaded_by: number | null;
+  created_at: string;
+  student_name?: string;
   classroom?: string | null;
 }
 

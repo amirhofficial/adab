@@ -63,6 +63,7 @@ import { registerPortal } from './routes/portal';
 import { registerAdminExtra } from './routes/admin-extra';
 import { readStoredMedia, storeUpload } from './lib/media';
 import { ensureSchema } from './lib/bootstrap';
+import { parseJalaliDate } from './lib/jalali';
 
 type AppEnv = { Bindings: Env };
 const app = new Hono<AppEnv>({ strict: false });
@@ -711,7 +712,7 @@ app.post('/admin/news', async (c) => {
       formStr(body, 'category', 'اطلاعیه'),
       imageKey,
       formStr(body, 'image_alt'),
-      formStr(body, 'published_at') || new Date().toISOString().slice(0, 10),
+      parseJalaliDate(formStr(body, 'published_at')) || new Date().toISOString().slice(0, 10),
       formBool(body, 'is_published') ? 1 : 0,
       formBool(body, 'is_placeholder') ? 1 : 0,
     )
@@ -751,7 +752,7 @@ app.post('/admin/news/:id', async (c) => {
       formStr(body, 'category', 'اطلاعیه'),
       imageKey,
       formStr(body, 'image_alt'),
-      formStr(body, 'published_at') || new Date().toISOString().slice(0, 10),
+      parseJalaliDate(formStr(body, 'published_at')) || new Date().toISOString().slice(0, 10),
       formBool(body, 'is_published') ? 1 : 0,
       formBool(body, 'is_placeholder') ? 1 : 0,
       id,

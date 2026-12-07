@@ -5,7 +5,7 @@
  */
 import { html, each, Html, mediaUrl } from '../lib/html';
 import { layout, pageHero } from '../lib/layout';
-import { faDate, faDigits } from '../lib/jalali';
+import { faDate, faDateTime, faDigits, faInputDate, faInputDateTime } from '../lib/jalali';
 import { formatBytes } from '../lib/media';
 import {
   DIMENSIONS,
@@ -24,6 +24,7 @@ import type {
   MaterialRow,
   MessageRow,
   QuestionRow,
+  ReportCardRow,
   SessionUser,
   SettingsRow,
   SubjectRow,
@@ -37,6 +38,7 @@ const STUDENT_NAV = [
   { href: '/panel/', label: 'داشبورد', key: 'home', icon: '🏠' },
   { href: '/panel/grades/', label: 'کارنامه و پیشرفت', key: 'grades', icon: '📈' },
   { href: '/panel/exams/', label: 'آزمون‌ها', key: 'exams', icon: '📝' },
+  { href: '/panel/report-cards/', label: 'کارنامه‌های بارگذاری‌شده', key: 'report-cards', icon: '📄' },
   { href: '/panel/materials/', label: 'جزوه و فایل درسی', key: 'materials', icon: '📚' },
   { href: '/panel/attendance/', label: 'حضور و غیاب', key: 'attendance', icon: '🗓️' },
   { href: '/panel/contests/', label: 'مسابقات و آثار', key: 'contests', icon: '🏆' },
@@ -156,6 +158,7 @@ export function studentHomePage(opts: {
           <a class="action-tile" href="/panel/grades/"><span>📈</span><strong>کارنامه من</strong><small>نمرات و نمودار پیشرفت</small></a>
           <a class="action-tile" href="/panel/exams/"><span>📝</span><strong>آزمون‌ها</strong><small>${faDigits(s.openExams)} آزمون در دسترس</small></a>
           <a class="action-tile" href="/panel/materials/"><span>📚</span><strong>جزوه‌ها</strong><small>${faDigits(s.materials)} فایل کلاس</small></a>
+          <a class="action-tile" href="/panel/report-cards/"><span>📄</span><strong>کارنامه‌های من</strong><small>فایل‌های بارگذاری‌شدهٔ مدیر</small></a>
           <a class="action-tile" href="/panel/attendance/"><span>🗓️</span><strong>حضور و غیاب</strong><small>وضعیت روزهای کلاس</small></a>
           <a class="action-tile" href="/panel/contests/"><span>🏆</span><strong>مسابقات</strong><small>ارسال اثر برای مدرسه</small></a>
           <a class="action-tile" href="/career/"><span>🧭</span><strong>مسیر آینده</strong><small>رشته، دانشگاه و شغل</small></a>
@@ -168,7 +171,7 @@ export function studentHomePage(opts: {
           ? html`<ul class="timeline-list">${each(opts.data.upcomingExams, (e) => html`<li>
               <span class="timeline-list__dot" aria-hidden="true"></span>
               <div><a href="/panel/exams/${e.id}/">${e.title}</a>
-              <small>${e.subject || 'آزمون'} · ${e.duration_minutes ? faDigits(e.duration_minutes) + ' دقیقه' : 'بدون تایمر'}${e.starts_at ? ' · شروع ' + faDate(e.starts_at) : ''}</small></div>
+              <small>${e.subject || 'آزمون'} · ${e.exam_mode === 'descriptive' ? 'تشریحی' : 'تستی'} · ${e.duration_minutes ? faDigits(e.duration_minutes) + ' دقیقه' : 'بدون تایمر'}${e.starts_at ? ' · شروع ' + faDateTime(e.starts_at) : ''}</small></div>
             </li>`)}</ul>`
           : empty('آزمونی برای کلاس تو در این بازه ثبت نشده است.', '/panel/exams/', 'بخش آزمون‌ها')}
       </section>
@@ -317,6 +320,7 @@ export function studentExamsPage(opts: {
             <h3>${exam.title}</h3>
             <p class="muted small">${exam.description || 'بدون توضیح'}</p>
             <div class="exam-card__meta">
+              <span class="badge">${exam.exam_mode === 'descriptive' ? 'تشریحی' : 'تستی'}</span>
               <span>⏱ ${exam.duration_minutes ? faDigits(exam.duration_minutes) + ' دقیقه' : 'بدون تایمر'}</span>
               <span>🏫 ${exam.classroom || ''}</span>
             </div>
@@ -482,6 +486,39 @@ export function studentMaterialsPage(opts: {
         : empty('هنوز جزوه‌ای برای کلاس تو بارگذاری نشده است.')}
     </section>`;
   return portalShell({ ...opts, role: 'student', active: 'materials', title: 'جزوه و فایل درسی', subtitle: 'فایل‌هایی که دبیران برای کلاس تو بارگذاری کرده‌اند', content });
+}
+
+/* ======================================================== کارنامه‌ها === */
+
+export function studentReportCardsPage(opts: {
+  settings: SettingsRow;
+  user: SessionUser;
+  rows: ReportCardRow[];
+}): Html {
+  const content = html`
+    <section class="panel-card">
+      <div class="panel-head"><h2>کارنامه‌های بارگذاری‌شده</h2><span class="badge">${faDigits(opts.rows.length)} فایل</span></div>
+      <p class="muted small">این فایل‌ها را مدیر مدرسه برای تو بارگذاری کرده است. برای دیدن یا دانلود، روی دکمه بزن.</p>
+      ${opts.rows.length
+        ? html`<div class="file-grid">${each(opts.rows, (r) => html`<article class="file-card">
+            <span class="file-card__icon" aria-hidden="true">${/pdf$/i.test(r.mime) ? '📄' : /^image/.test(r.mime) ? '🖼️' : '📎'}</span>
+            <div>
+              <h3>${r.title}</h3>
+              <p class="small">${[r.term, r.file_name].filter(Boolean).join(' · ')}</p>
+              <p class="small muted">${formatBytes(r.size)} · ${faDate(r.created_at)}</p>
+            </div>
+            <a class="btn btn--dark" href="/media/${r.file_key}" target="_blank" rel="noopener">مشاهده / دانلود</a>
+          </article>`)}</div>`
+        : empty('هنوز کارنامه‌ای برای تو بارگذاری نشده است.')}
+    </section>`;
+  return portalShell({
+    ...opts,
+    role: 'student',
+    active: 'report-cards',
+    title: 'کارنامه‌های من',
+    subtitle: 'فایل‌های کارنامه که مدرسه برایت بارگذاری کرده است',
+    content,
+  });
 }
 
 /* =========================================================== حضور و غیاب === */
@@ -696,7 +733,7 @@ export function teacherExamsPage(opts: {
             <thead><tr><th>عنوان</th><th>کلاس</th><th>درس</th><th>زمان</th><th>وضعیت</th><th>پاسخ‌ها</th><th>عملیات</th></tr></thead>
             <tbody>${each(opts.exams, (e) => html`<tr>
               <td>${e.title}</td><td>${e.classroom || '—'}</td><td>${e.subject || '—'}</td>
-              <td class="ltr">${faDigits(e.duration_minutes)} دقیقه</td>
+              <td class="ltr">${faDigits(e.duration_minutes)} دقیقه${e.starts_at ? html`<div class="small muted">${faDateTime(e.starts_at)}</div>` : ''}</td>
               <td><span class="status-pill status-pill--${e.status}">${e.status === 'published' ? 'منتشرشده' : e.status === 'closed' ? 'بسته' : 'پیش‌نویس'}</span></td>
               <td><a href="/teacher/exams/${e.id}/grading">${faDigits((e as ExamRow & { attempt_count?: number }).attempt_count || 0)} پاسخ</a></td>
               <td><div class="form-actions"><a href="/teacher/exams/${e.id}">ویرایش</a>
@@ -742,12 +779,16 @@ export function teacherExamFormPage(opts: {
           ${each(opts.subjects, (s) => html`<option value="${s.id}"${e?.subject_id === s.id ? html` selected` : ''}>${s.name}</option>`)}
         </select></div>
       </div>
+      <div class="field"><label for="exam_mode">نوع آزمون</label><select id="exam_mode" name="exam_mode">
+          <option value="mcq"${!e || e.exam_mode !== 'descriptive' ? html` selected` : ''}>تستی (چهارگزینه‌ای)</option>
+          <option value="descriptive"${e?.exam_mode === 'descriptive' ? html` selected` : ''}>تشریحی (دانش‌آموز پاسخ را تایپ می‌کند)</option>
+        </select><span class="form-hint">در آزمون تشریحی، پاسخ‌ها متنی‌اند و بعد از ارسال در بخش تصحیح نمره می‌گیرند.</span></div>
       <div class="form-grid form-grid--2">
         <div class="field"><label for="duration_minutes">مدت آزمون (دقیقه)</label><input id="duration_minutes" name="duration_minutes" type="number" min="1" max="300" value="${e?.duration_minutes ?? 30}"></div>
-        <div class="field"><label for="starts_at">شروع (اختیاری)</label><input id="starts_at" name="starts_at" type="datetime-local" value="${e?.starts_at || ''}"></div>
+        <div class="field"><label for="starts_at">شروع (شمسی، به وقت تهران)</label><input id="starts_at" name="starts_at" inputmode="numeric" placeholder="۱۴۰۴/۱۰/۱۲ ۰۸:۳۰" value="${faInputDateTime(e?.starts_at || '')}"><span class="form-hint">اگر خالی بماند، آزمون از لحظهٔ انتشار باز است.</span></div>
       </div>
       <div class="form-grid form-grid--2">
-        <div class="field"><label for="ends_at">پایان (اختیاری)</label><input id="ends_at" name="ends_at" type="datetime-local" value="${e?.ends_at || ''}"></div>
+        <div class="field"><label for="ends_at">پایان (شمسی، به وقت تهران)</label><input id="ends_at" name="ends_at" inputmode="numeric" placeholder="۱۴۰۴/۱۰/۱۲ ۱۲:۰۰" value="${faInputDateTime(e?.ends_at || '')}"><span class="form-hint">تا این تاریخ و ساعت، دانش‌آموزان می‌توانند آزمون را شروع کنند.</span></div>
         <div class="field"><label for="status">وضعیت</label><select id="status" name="status">
           <option value="draft"${e?.status === 'draft' ? html` selected` : ''}>پیش‌نویس</option>
           <option value="published"${e?.status === 'published' ? html` selected` : ''}>منتشرشده (برای کلاس)</option>
@@ -775,9 +816,10 @@ function examQuestionsEditor(exam: ExamRow): Html {
     <h2>افزودن سؤال</h2>
     <div class="form-grid form-grid--2">
       <div class="field"><label>نوع سؤال</label><select name="kind">
-        <option value="mcq">چهارگزینه‌ای</option><option value="short">کوتاه‌پاسخ</option>
-        <option value="essay">تشریحی</option><option value="image">تصویری (پاسخ تشریحی)</option>
-      </select></div>
+        ${exam.exam_mode === 'descriptive'
+          ? html`<option value="essay">تشریحی</option><option value="short">کوتاه‌پاسخ</option><option value="image">تصویری (پاسخ تشریحی)</option>`
+          : html`<option value="mcq">چهارگزینه‌ای</option><option value="image">تصویری (پاسخ تشریحی)</option>`}
+      </select><span class="form-hint">${exam.exam_mode === 'descriptive' ? 'در آزمون تشریحی، دانش‌آموز پاسخ را تایپ می‌کند؛ گزینه‌ها لازم نیست.' : 'پاسخ درست را از بین گزینه‌ها انتخاب کن.'}</span></div>
       <div class="field"><label>نمره</label><input name="points" type="number" min="0.25" step="0.25" value="1"></div>
     </div>
     <div class="field"><label>متن سؤال</label><textarea name="prompt" required maxlength="3000" style="min-height:4rem"></textarea></div>
@@ -924,7 +966,7 @@ export function teacherAttendancePage(opts: {
         <div class="field"><label for="class">کلاس</label><select id="class" name="class">
           ${each(opts.classrooms, (c) => html`<option value="${c.id}"${opts.selected?.id === c.id ? html` selected` : ''}>${c.name}</option>`)}
         </select></div>
-        <div class="field"><label for="date">تاریخ (میلادی)</label><input id="date" name="date" type="date" value="${opts.date}"></div>
+        <div class="field"><label for="date">تاریخ (شمسی)</label><input id="date" name="date" inputmode="numeric" placeholder="۱۴۰۴/۱۰/۱۲" value="${faInputDate(opts.date)}"></div>
         <div class="form-actions"><button class="btn btn--dark" type="submit">نمایش فهرست</button></div>
       </form>
     </section>

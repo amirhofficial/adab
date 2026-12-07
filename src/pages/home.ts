@@ -129,7 +129,6 @@ export function homePage(opts: {
           <svg class="icon icon--sm" aria-hidden="true"><use href="#i-login"/></svg>
           ورود به پنل دانش‌آموزی
         </a>
-        <a class="btn btn--ghost" href="/admission-result">استعلام نتیجهٔ پذیرش</a>
         <a class="btn btn--ghost" href="/about/">آشنایی با مدرسه</a>
       </div>
     </div>
@@ -142,9 +141,9 @@ export function homePage(opts: {
   <div class="container">
     <ul class="quick__grid reveal">
       <li>
-        <a class="quick-card" href="${panelUrl}">
+        <a class="quick-card" href="#admission-result">
           <span class="quick-card__icon"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span>
-          <div><span class="quick-card__title">پنل دانش‌آموزی</span><p class="quick-card__desc">ورود به حساب کاربری</p></div>
+          <div><span class="quick-card__title">استعلام نتیجهٔ پذیرش</span><p class="quick-card__desc">بدون نیاز به ورود به پنل</p></div>
         </a>
       </li>
       <li>
@@ -168,27 +167,6 @@ export function homePage(opts: {
     </ul>
   </div>
 </section>
-
-<!-- ============ ADMISSION RESULT ============ -->
-${settings.admission_open === 0
-  ? ''
-  : html`<section class="section admission-home" id="admission-result" aria-labelledby="admission-home-title">
-  <div class="container">
-    <div class="panel-card admission-home__card reveal">
-      <div>
-        <span class="eyebrow">پذیرش</span>
-        <h2 class="section-title" id="admission-home-title">استعلام نتیجهٔ پذیرش</h2>
-        <p class="muted">دانش‌آموزان تازه‌وارد با نام کاربری و رمز عبوری که مدرسه به آن‌ها داده است، نتیجهٔ آزمون ورودی را می‌بینند.</p>
-        <p class="form-hint">این بخش مستقل از پنل دانش‌آموزی است و نیازی به ورود به حساب کاربری ندارد.</p>
-      </div>
-      <form class="admission-home__form" method="post" action="/admission-result">
-        <div class="field"><label for="home-username">نام کاربری</label><input id="home-username" name="username" required maxlength="60" autocomplete="username"></div>
-        <div class="field"><label for="home-password">رمز عبور</label><input id="home-password" name="password" type="password" required autocomplete="current-password"></div>
-        <button class="btn btn--primary" type="submit">مشاهدهٔ نتیجه</button>
-      </form>
-    </div>
-  </div>
-</section>`}
 
 <!-- ============ ABOUT ============ -->
 <section class="section" id="about" aria-labelledby="about-title">
@@ -292,7 +270,28 @@ ${settings.admission_open === 0
         </a>`)}
     </div>
   </div>
-</section>`;
+</section>
+
+<!-- ============ ADMISSION RESULT (پایین صفحه، جدا از پنل) ============ -->
+${settings.admission_open === 0
+  ? ''
+  : html`<section class="section admission-home" id="admission-result" aria-labelledby="admission-home-title">
+  <div class="container">
+    <div class="panel-card admission-home__card reveal">
+      <div>
+        <span class="eyebrow">پذیرش</span>
+        <h2 class="section-title" id="admission-home-title">استعلام نتیجهٔ پذیرش</h2>
+        <p class="muted">دانش‌آموزان تازه‌وارد با نام کاربری و رمز عبوری که مدرسه به آن‌ها داده است، نتیجهٔ آزمون ورودی را می‌بینند.</p>
+        <p class="form-hint">این بخش مستقل از پنل دانش‌آموزی است و نیازی به ورود به حساب کاربری ندارد.</p>
+      </div>
+      <form class="admission-home__form" method="post" action="/admission-result">
+        <div class="field"><label for="home-username">نام کاربری</label><input id="home-username" name="username" required maxlength="60" autocomplete="username"></div>
+        <div class="field"><label for="home-password">رمز عبور</label><input id="home-password" name="password" type="password" required autocomplete="current-password"></div>
+        <button class="btn btn--primary" type="submit">مشاهدهٔ نتیجه</button>
+      </form>
+    </div>
+  </div>
+</section>`}`;
 
   return layout({
     title: `${settings.name} | آینده‌ای روشن، از امروز آغاز می‌شود`,
