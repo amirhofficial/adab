@@ -19,6 +19,9 @@
       "migrations_dir": "migrations"
     }
   ],
+  // آپلود فایل‌ها تا اتصال R2 در D1 (حداکثر ۲ مگابایت) ذخیره می‌شوند.
+  // برای فعال‌سازی کامل آپلود، باکت R2 بسازید و دو خط زیر را از حالت توضیح خارج کنید:
+  // "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "adab-media" }],
   "observability": {
     "enabled": true
   },

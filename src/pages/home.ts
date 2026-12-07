@@ -1,14 +1,16 @@
 /** صفحهٔ اصلی — پورت‌شده از templates/home.html بدون تغییر در چیدمان و طراحی */
-import { html, each, Html } from '../lib/html';
+import { html, each, Html, mediaUrl } from '../lib/html';
 import { layout, mediaImage } from '../lib/layout';
 import { faNum } from '../lib/html';
 import { faDate } from '../lib/jalali';
-import type { GalleryRow, NewsRow, SessionUser, SettingsRow } from '../types';
+import type { AchievementRow, GalleryRow, NewsRow, PrincipalRow, SessionUser, SettingsRow } from '../types';
 
 export interface HomeData {
   news: NewsRow[];
   gallery: GalleryRow[];
   achievementCounts: Record<string, number>;
+  achievements?: AchievementRow[];
+  principals?: PrincipalRow[];
 }
 
 const SPECIFIC_CATEGORIES = [
@@ -112,7 +114,7 @@ export function homePage(opts: {
 <!-- ============ HERO ============ -->
 <section class="hero" id="top" aria-labelledby="hero-title">
   <div class="media hero__media">
-    <img src="/static/images/hero/school-building.jpg" alt="نمای ساختمان مدرسه شهدای ادب" width="1600" height="1000" fetchpriority="high" decoding="async">
+    ${settings.hero_image ? html`<img src="${mediaUrl(settings.hero_image)}" alt="نمای ساختمان ${settings.name}" width="1600" height="1000" fetchpriority="high" decoding="async">` : html`<img src="/static/images/hero/school-building.jpg" alt="نمای ساختمان مدرسه شهدای ادب" width="1600" height="1000" fetchpriority="high" decoding="async">`}
     <div class="media__ph"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg><span>جای تصویر اصلی مدرسه</span><code>static/images/hero/school-building.jpg</code></div>
   </div>
   <span class="hero__arc" aria-hidden="true"></span>
@@ -213,18 +215,23 @@ export function homePage(opts: {
       <a class="link-more" href="/achievements/">همه افتخارات <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow"/></svg></a>
     </div>
     <p class="ach__intro reveal">دستاوردهای علمی، فرهنگی، ورزشی و هنری دانش‌آموزان در این بخش ثبت و معرفی می‌شود.</p>
-    <ul class="ach__grid reveal">
+    <ul class="ach-compact reveal">
       ${each(SPECIFIC_CATEGORIES, (cat) => {
         const count = data.achievementCounts[cat.title] || 0;
-        return html`<li class="ach-card">
+        return html`<li>
           <svg class="icon" aria-hidden="true"><use href="#i-${cat.icon}"/></svg>
-          <span class="ach-card__stat">${count > 0 ? faNum(count) : '—'}</span>
-          <h3>${cat.title}</h3>
-          ${count > 0 ? '' : html`<span class="ach-card__note">آمار تأییدشده به‌زودی</span>`}
+          <strong>${count > 0 ? faNum(count) : '—'}</strong>
+          <span>${cat.title}</span>
         </li>`;
       })}
     </ul>
-    <p class="ach__foot reveal">اعداد این بخش پس از ثبت اطلاعات رسمی مدرسه نمایش داده خواهند شد.</p>
+    ${data.achievements && data.achievements.length
+      ? html`<ul class="ach-highlights reveal">${each(data.achievements.slice(0, 3), (a) => html`<li>
+          <span class="badge badge--dark">${a.category}</span>
+          <div><strong>${a.title}</strong><small>${[a.student_name, a.year_label].filter(Boolean).join(' · ') || 'دانش‌آموزان مدرسه'}</small></div>
+        </li>`)}</ul>`
+      : ''}
+    <p class="ach__foot reveal">آمار این بخش از افتخارات ثبت‌شده در پنل مدیریت ساخته می‌شود.</p>
   </div>
 </section>
 

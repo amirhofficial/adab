@@ -381,3 +381,10 @@ button { cursor: pointer; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .js .reveal { opacity: 1; transform: none; }
 }
+
+/* ---- نسخهٔ ۲: نقشهٔ فوتر ---- */
+.footer__map { grid-column: 1 / -1; }
+.footer__map .footer__title { margin-bottom: var(--space-2); }
+.map-embed { overflow: hidden; border-radius: var(--radius-md); border: 1px solid rgb(251 249 246 / .16); background: rgb(251 249 246 / .05); }
+.map-embed iframe { display: block; width: 100%; height: 15rem; border: 0; filter: saturate(.9); }
+.footer__map-link { display: inline-block; margin-top: var(--space-2); font-size: .8rem; color: var(--color-gold); }
