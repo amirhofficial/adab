@@ -72,8 +72,10 @@
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries, obs) => {
       entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('is-visible'); obs.unobserve(en.target); } });
-    }, { threshold: .12, rootMargin: '0px 0px -40px 0px' });
+    }, { threshold: 0, rootMargin: '0px' });
     reveals.forEach(el => io.observe(el));
+    // fallback: اگر observer روی برخی مرورگرها/موبایل‌ها فعال نشد، محتوا پنهان نماند
+    setTimeout(() => { $$('.reveal').forEach(el => el.classList.add('is-visible')); }, 1800);
   } else reveals.forEach(el => el.classList.add('is-visible'));
 
   /* ---------- جستجو ---------- */

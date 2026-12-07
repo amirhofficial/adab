@@ -215,6 +215,7 @@ button { cursor: pointer; }
 .about__frame { position: relative; padding: .5rem; }
 .about__frame::before { content: ""; position: absolute; inset: 0; border: 1px solid var(--color-gold); border-radius: calc(var(--radius-md) + 6px); opacity: .7; pointer-events: none; }
 .about__media { position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius-md); box-shadow: var(--shadow-md); overflow: hidden; }
+@supports not (aspect-ratio: 4 / 3) { .about__media { height: 0; padding-bottom: 75%; } .about__media img { position: absolute; inset: 0; } }
 .about__body { display: grid; gap: var(--space-4); justify-items: start; }
 .about__body > p { color: var(--color-muted); }
 .values { display: grid; width: 100%; }
