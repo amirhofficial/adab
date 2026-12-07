@@ -9,12 +9,6 @@ export interface Env {
   SITE_NAME?: string;
   /** فقط برای ساخت نخستین مدیر لازم است (wrangler secret put SETUP_TOKEN) */
   SETUP_TOKEN?: string;
-  /** دستیار هوشمند — کلید سرویس سازگار با OpenAI (wrangler secret put AI_API_KEY) */
-  AI_API_KEY?: string;
-  /** اختیاری: نام مدل، پیش‌فرض gemini-3.8-flash */
-  AI_MODEL?: string;
-  /** اختیاری: آدرس پایهٔ سرویس، پیش‌فرض endpoint سازگار Gemini */
-  AI_BASE_URL?: string;
 }
 
 export interface UserRow {
@@ -38,6 +32,14 @@ export interface SettingsRow {
   email: string;
   academic_year: string;
   about: string;
+  map_embed?: string;
+  map_url?: string;
+  instagram?: string;
+  telegram?: string;
+  hero_image?: string;
+  footer_note?: string;
+  teacher_upload_mb?: number;
+  admission_open?: number;
 }
 
 export interface NewsRow {
@@ -93,6 +95,190 @@ export interface SessionUser {
   role: Role;
   email: string;
   phone: string;
+}
+
+export interface PrincipalRow {
+  id: number;
+  full_name: string;
+  photo_key: string;
+  start_year: string;
+  end_year: string;
+  bio: string;
+  sort_order: number;
+  is_current: number;
+  is_published: number;
+  created_at: string;
+}
+
+export interface ClassroomRow {
+  id: number;
+  name: string;
+  grade_id: number;
+  field_id: number;
+  academic_year: string;
+  slug: string | null;
+  grade_level?: number;
+  field_name?: string;
+}
+
+export interface SubjectRow {
+  id: number;
+  name: string;
+  field_id: number;
+  grade_id: number;
+}
+
+export interface StudentProfile {
+  id: number;
+  user_id: number;
+  classroom_id: number | null;
+  student_number: string | null;
+  classroom: string | null;
+  grade_level: number | null;
+  field: string | null;
+}
+
+export interface ExamRow {
+  id: number;
+  title: string;
+  description: string;
+  instructions: string;
+  subject_id: number | null;
+  classroom_id: number;
+  teacher_id: number;
+  duration_minutes: number;
+  starts_at: string;
+  ends_at: string;
+  allow_back: number;
+  shuffle_questions: number;
+  show_result: number;
+  status: 'draft' | 'published' | 'closed';
+  created_at: string;
+  classroom?: string;
+  subject?: string | null;
+  teacher_name?: string;
+}
+
+export interface QuestionRow {
+  id: number;
+  exam_id: number;
+  kind: 'mcq' | 'short' | 'essay' | 'image';
+  prompt: string;
+  image_key: string;
+  options_json: string;
+  correct_option: number | null;
+  correct_answer: string;
+  points: number;
+  sort_order: number;
+}
+
+export interface AttemptRow {
+  id: number;
+  exam_id: number;
+  student_id: number;
+  started_at: string;
+  submitted_at: string | null;
+  score: number;
+  max_score: number;
+  status: 'in_progress' | 'submitted' | 'graded';
+  ai_feedback: string;
+  teacher_note: string;
+  focus_lost: number;
+  graded_by: number | null;
+  graded_at: string | null;
+  full_name?: string;
+  student_number?: string | null;
+  exam_title?: string;
+}
+
+export interface AnswerRow {
+  id: number;
+  attempt_id: number;
+  question_id: number;
+  answer_text: string;
+  selected_option: number | null;
+  awarded_points: number;
+  feedback: string;
+}
+
+export interface MaterialRow {
+  id: number;
+  title: string;
+  description: string;
+  subject_id: number | null;
+  classroom_id: number | null;
+  file_key: string;
+  file_name: string;
+  size: number;
+  mime: string;
+  uploaded_by: number;
+  created_at: string;
+  subject?: string | null;
+  classroom?: string | null;
+  teacher_name?: string;
+}
+
+export interface AttendanceRow {
+  id: number;
+  classroom_id: number;
+  date: string;
+  student_id: number;
+  status: 'present' | 'absent' | 'late' | 'excused';
+  note: string;
+  recorded_by: number | null;
+  updated_at: string;
+}
+
+export interface MessageRow {
+  id: number;
+  sender_id: number;
+  receiver_id: number;
+  subject: string;
+  body: string;
+  is_read: number;
+  reply_to: number | null;
+  created_at: string;
+  sender_name?: string;
+  receiver_name?: string;
+}
+
+export interface ContestRow {
+  id: number;
+  title: string;
+  description: string;
+  deadline: string;
+  is_open: number;
+  created_at: string;
+}
+
+export interface ContestSubmissionRow {
+  id: number;
+  contest_id: number;
+  student_id: number;
+  title: string;
+  description: string;
+  file_key: string;
+  file_name: string;
+  status: 'new' | 'approved' | 'rejected';
+  admin_note: string;
+  created_at: string;
+  contest_title?: string;
+  student_name?: string;
+}
+
+export interface AdmissionResultRow {
+  id: number;
+  full_name: string;
+  username: string;
+  national_code: string;
+  status: 'accepted' | 'rejected' | 'waiting';
+  exam_score: number;
+  note: string;
+  classroom_id: number | null;
+  is_published: number;
+  created_at: string;
+  updated_at: string;
+  classroom?: string | null;
 }
 
 declare module 'hono' {

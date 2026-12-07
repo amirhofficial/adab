@@ -1,8 +1,8 @@
 /** صفحهٔ «درباره مدرسه» — پورت‌شده از templates/about.html و about.css */
-import { html, each, Html } from '../lib/html';
+import { html, each, Html, mediaUrl } from '../lib/html';
 import { layout } from '../lib/layout';
 import { ABOUT_TIMELINE, ABOUT_VALUES } from '../data/about';
-import type { SessionUser, SettingsRow } from '../types';
+import type { PrincipalRow, SessionUser, SettingsRow } from '../types';
 
 const INLINE_SCRIPT = `
 (() => {
@@ -37,8 +37,9 @@ const INLINE_SCRIPT = `
   items.forEach(item => observer.observe(item));
 })();`;
 
-export function aboutPage(opts: { settings: SettingsRow; user: SessionUser | null }): Html {
+export function aboutPage(opts: { settings: SettingsRow; user: SessionUser | null; principals?: PrincipalRow[] }): Html {
   const { settings, user } = opts;
+  const principals = opts.principals || [];
 
   const body = html`
 <div class="about-page">
@@ -115,6 +116,30 @@ export function aboutPage(opts: { settings: SettingsRow; user: SessionUser | nul
       </div>
     </div>
   </section>
+
+  ${principals.length
+    ? html`<section class="ap-principals ap-section" id="principals">
+        <div class="ap-container">
+          <div class="ap-section-head ap-reveal">
+            <span class="ap-label">مدیران مدرسه</span>
+            <h2>چهره‌هایی که <em>مسیر را ساختند</em></h2>
+            <p>مدیران مدرسه از آغاز تا امروز، همراه با نام و تصویرشان.</p>
+          </div>
+          <div class="principal-grid">
+            ${each(principals, (p) => html`<article class="principal-card ap-reveal">
+              <div class="principal-card__photo">
+                ${p.photo_key ? html`<img src="${mediaUrl(p.photo_key)}" alt="${p.full_name}" loading="lazy" width="320" height="320">` : html`<span aria-hidden="true">👤</span>`}
+              </div>
+              <div class="principal-card__body">
+                <h3>${p.full_name}${p.is_current ? html` <span class="badge">مدیر فعلی</span>` : ''}</h3>
+                <p class="principal-card__years">${[p.start_year, p.end_year].filter(Boolean).join(' — ') || 'دورهٔ فعالیت'}</p>
+                ${p.bio ? html`<p>${p.bio}</p>` : ''}
+              </div>
+            </article>`)}
+          </div>
+        </div>
+      </section>`
+    : ''}
 
   <section class="ap-ending ap-reveal">
     <div class="ap-container ap-ending__inner">

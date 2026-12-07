@@ -1,22 +1,29 @@
+
 # این فایل را به .dev.vars کپی کنید (فقط برای اجرای محلی؛ در Git ثبت نشود)
 # کد لازم برای ساخت نخستین حساب مدیر در /setup
 SETUP_TOKEN=local-dev-setup-token
 
 # ---------------------------------------------------------------- دستیار هوشمند
-# برای فعال‌شدن دکمهٔ دستیار، کلید سرویس را اینجا بگذارید. بدون کلید، دکمه
-# به‌طور خودکار پنهان می‌ماند و سایت مثل قبل کار می‌کند.
-#
-# پیش‌فرض: Google Gemini (کلید رایگان از https://aistudio.google.com/apikey)
+# برای فعال‌شدن دکمهٔ دستیار، کلید سرویس را اینجا بگذارید.
+# بدون کلید، دکمه به‌طور خودکار پنهان می‌ماند.
+
+# پیش‌فرض: Google Gemini
 # AI_API_KEY=your-key-here
 # AI_MODEL=gemini-3.8-flash
 # AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
-#
+
 # نمونه برای OpenAI:
 # AI_API_KEY=sk-...
 # AI_MODEL=gpt-4o-mini
 # AI_BASE_URL=https://api.openai.com/v1
-#
+
 # نمونه برای OpenRouter:
 # AI_API_KEY=sk-or-...
 # AI_MODEL=google/gemini-3.8-flash
 # AI_BASE_URL=https://openrouter.ai/api/v1
+
+# ----------------------------------------------------------------
+# اختیاری: برای دستیار هوشمند تصحیح آزمون
+# در محیط واقعی از Secrets تنظیم کنید
+# OPENAI_API_KEY=
+# OPENAI_MODEL=gpt-4o-mini

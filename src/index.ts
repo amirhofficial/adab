@@ -9,6 +9,7 @@ import type {
   Env,
   GalleryRow,
   NewsRow,
+  PrincipalRow,
   SessionUser,
   SettingsRow,
 } from './types';
@@ -65,6 +66,10 @@ import {
   sanitizeTurns,
   streamAssistant,
 } from './lib/assistant';
+import { registerPortal } from './routes/portal';
+import { registerAdminExtra } from './routes/admin-extra';
+import { readStoredMedia, storeUpload } from './lib/media';
+import { ensureSchema } from './lib/bootstrap';
 
 type AppEnv = { Bindings: Env };
 const app = new Hono<AppEnv>({ strict: false });
@@ -85,6 +90,20 @@ async function count(db: D1Database, sql: string, ...params: unknown[]): Promise
 
 async function userCount(env: Env): Promise<number> {
   return count(env.DB, 'SELECT COUNT(*) AS n FROM users');
+}
+
+async function imageKeyFrom(
+  env: Env,
+  body: Record<string, string | File>,
+  prefix: string,
+  fallback = '',
+): Promise<string> {
+  const file = body['image'];
+  if (file instanceof File && file.size > 0) {
+    const stored = await storeUpload(env, file, prefix, 10 * 1024 * 1024);
+    return stored.key;
+  }
+  return formStr(body, 'image_key', fallback);
 }
 
 function gradeLabel(level: number | null | undefined): string | null {
@@ -216,6 +235,12 @@ app.use('*', async (c, next) => {
   await next();
 });
 
+// آماده‌سازی خودکار پایگاه داده در محیط تازه (Sites/Preview)
+app.use('*', async (c, next) => {
+  await ensureSchema(c.env);
+  await next();
+});
+
 // بارگذاری کاربر جاری در همهٔ مسیرها
 app.use('*', async (c, next) => {
   let user: SessionUser | null = null;
@@ -259,12 +284,15 @@ const adminGuard = async (c: any, next: any) => {
 app.use('/admin', adminGuard);
 app.use('/admin/*', adminGuard);
 
+// پنل دانش‌آموز/دبیر و بخش‌های تازهٔ مدیریت (پیش از مسیرهای قدیمی ثبت می‌شوند)
+registerPortal(app);
+registerAdminExtra(app);
 /* ---------------------------------------------------------------- صفحات --- */
 
 app.get('/', async (c) => {
   const env = c.env;
   const settings = await getSettings(env);
-  const [news, gallery, counts] = await Promise.all([
+  const [news, gallery, counts, achievements, principals] = await Promise.all([
     query<NewsRow>(
       env.DB,
       'SELECT * FROM news WHERE is_published = 1 ORDER BY published_at DESC, id DESC LIMIT 3',
@@ -277,20 +305,32 @@ app.get('/', async (c) => {
       env.DB,
       'SELECT category, COUNT(*) AS n FROM achievements WHERE is_published = 1 GROUP BY category',
     ),
+    query<AchievementRow>(
+      env.DB,
+      'SELECT * FROM achievements WHERE is_published = 1 ORDER BY created_at DESC LIMIT 3',
+    ),
+    query<PrincipalRow>(
+      env.DB,
+      'SELECT * FROM principals WHERE is_published = 1 ORDER BY is_current DESC, sort_order ASC, id ASC LIMIT 8',
+    ),
   ]);
   const achievementCounts = Object.fromEntries(counts.map((r) => [r.category, r.n]));
   return c.html(
     homePage({
       settings,
       user: c.get('user'),
-      data: { news, gallery, achievementCounts },
+      data: { news, gallery, achievementCounts, achievements, principals },
     }).value,
   );
 });
 
 app.get('/about', async (c) => {
   const settings = await getSettings(c.env);
-  return c.html(aboutPage({ settings, user: c.get('user') }).value);
+  const principals = await query<PrincipalRow>(
+    c.env.DB,
+    'SELECT * FROM principals WHERE is_published = 1 ORDER BY is_current DESC, sort_order ASC, id ASC',
+  );
+  return c.html(aboutPage({ settings, user: c.get('user'), principals }).value);
 });
 
 app.get('/schedule', async (c) => {
@@ -700,7 +740,7 @@ app.get('/admin/news', async (c) => {
 
 app.get('/admin/news/new', async (c) => {
   const settings = await getSettings(c.env);
-  return c.html(adminNewsForm({ settings, user: c.get('user') as SessionUser }).value);
+  return c.html(adminNewsForm({ settings, user: c.get('user') as SessionUser, error: c.req.query('error') }).value);
 });
 
 app.post('/admin/news', async (c) => {
@@ -713,6 +753,12 @@ app.post('/admin/news', async (c) => {
       400,
     );
   }
+  let imageKey = '';
+  try {
+    imageKey = await imageKeyFrom(c.env, body, 'news');
+  } catch (err) {
+    return c.redirect('/admin/news/new?error=' + encodeURIComponent((err as Error).message));
+  }
   await c.env.DB.prepare(
     `INSERT INTO news (title, summary, body, category, image_key, image_alt, published_at, is_published, is_placeholder)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -722,7 +768,7 @@ app.post('/admin/news', async (c) => {
       formStr(body, 'summary'),
       formStr(body, 'body'),
       formStr(body, 'category', 'اطلاعیه'),
-      formStr(body, 'image_key'),
+      imageKey,
       formStr(body, 'image_alt'),
       formStr(body, 'published_at') || new Date().toISOString().slice(0, 10),
       formBool(body, 'is_published') ? 1 : 0,
@@ -738,7 +784,7 @@ app.get('/admin/news/:id/edit', async (c) => {
     .first<NewsRow>();
   if (!item) return notFoundPage(c);
   const settings = await getSettings(c.env);
-  return c.html(adminNewsForm({ settings, user: c.get('user') as SessionUser, item }).value);
+  return c.html(adminNewsForm({ settings, user: c.get('user') as SessionUser, item, error: c.req.query('error') }).value);
 });
 
 app.post('/admin/news/:id', async (c) => {
@@ -746,6 +792,13 @@ app.post('/admin/news/:id', async (c) => {
   const body = await c.req.parseBody();
   const title = formStr(body, 'title');
   if (!title) return c.redirect(`/admin/news/${id}/edit`);
+  const current = await c.env.DB.prepare('SELECT image_key FROM news WHERE id = ?').bind(id).first<{ image_key: string }>();
+  let imageKey: string;
+  try {
+    imageKey = await imageKeyFrom(c.env, body, 'news', current?.image_key || '');
+  } catch (err) {
+    return c.redirect(`/admin/news/${id}/edit?error=` + encodeURIComponent((err as Error).message));
+  }
   await c.env.DB.prepare(
     `UPDATE news SET title = ?, summary = ?, body = ?, category = ?, image_key = ?, image_alt = ?,
        published_at = ?, is_published = ?, is_placeholder = ? WHERE id = ?`,
@@ -755,7 +808,7 @@ app.post('/admin/news/:id', async (c) => {
       formStr(body, 'summary'),
       formStr(body, 'body'),
       formStr(body, 'category', 'اطلاعیه'),
-      formStr(body, 'image_key'),
+      imageKey,
       formStr(body, 'image_alt'),
       formStr(body, 'published_at') || new Date().toISOString().slice(0, 10),
       formBool(body, 'is_published') ? 1 : 0,
@@ -783,12 +836,18 @@ app.get('/admin/achievements', async (c) => {
 
 app.get('/admin/achievements/new', async (c) => {
   const settings = await getSettings(c.env);
-  return c.html(adminAchievementForm({ settings, user: c.get('user') as SessionUser }).value);
+  return c.html(adminAchievementForm({ settings, user: c.get('user') as SessionUser, error: c.req.query('error') }).value);
 });
 
 app.post('/admin/achievements', async (c) => {
   const body = await c.req.parseBody();
   if (!formStr(body, 'title')) return c.redirect('/admin/achievements/new');
+  let imageKey = '';
+  try {
+    imageKey = await imageKeyFrom(c.env, body, 'achievements');
+  } catch (err) {
+    return c.redirect('/admin/achievements/new?error=' + encodeURIComponent((err as Error).message));
+  }
   await c.env.DB.prepare(
     `INSERT INTO achievements (title, category, description, student_name, year_label, image_key, is_published)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -799,7 +858,7 @@ app.post('/admin/achievements', async (c) => {
       formStr(body, 'description'),
       formStr(body, 'student_name'),
       formStr(body, 'year_label'),
-      formStr(body, 'image_key'),
+      imageKey,
       formBool(body, 'is_published') ? 1 : 0,
     )
     .run();
@@ -812,12 +871,19 @@ app.get('/admin/achievements/:id/edit', async (c) => {
     .first<AchievementRow>();
   if (!item) return notFoundPage(c);
   const settings = await getSettings(c.env);
-  return c.html(adminAchievementForm({ settings, user: c.get('user') as SessionUser, item }).value);
+  return c.html(adminAchievementForm({ settings, user: c.get('user') as SessionUser, item, error: c.req.query('error') }).value);
 });
 
 app.post('/admin/achievements/:id', async (c) => {
   const id = Number(c.req.param('id'));
   const body = await c.req.parseBody();
+  const current = await c.env.DB.prepare('SELECT image_key FROM achievements WHERE id = ?').bind(id).first<{ image_key: string }>();
+  let imageKey: string;
+  try {
+    imageKey = await imageKeyFrom(c.env, body, 'achievements', current?.image_key || '');
+  } catch (err) {
+    return c.redirect(`/admin/achievements/${id}/edit?error=` + encodeURIComponent((err as Error).message));
+  }
   await c.env.DB.prepare(
     `UPDATE achievements SET title = ?, category = ?, description = ?, student_name = ?,
        year_label = ?, image_key = ?, is_published = ? WHERE id = ?`,
@@ -828,7 +894,7 @@ app.post('/admin/achievements/:id', async (c) => {
       formStr(body, 'description'),
       formStr(body, 'student_name'),
       formStr(body, 'year_label'),
-      formStr(body, 'image_key'),
+      imageKey,
       formBool(body, 'is_published') ? 1 : 0,
       id,
     )
@@ -1178,7 +1244,8 @@ app.post('/admin/settings', async (c) => {
   }
   await c.env.DB.prepare(
     `UPDATE site_settings SET name = ?, slogan = ?, address = ?, phone = ?, email = ?,
-       academic_year = ?, about = ? WHERE id = 1`,
+       academic_year = ?, about = ?, map_embed = ?, instagram = ?, telegram = ?, hero_image = ?,
+       footer_note = ?, teacher_upload_mb = ?, admission_open = ? WHERE id = 1`,
   )
     .bind(
       name,
@@ -1188,6 +1255,13 @@ app.post('/admin/settings', async (c) => {
       formStr(body, 'email'),
       formStr(body, 'academic_year'),
       formStr(body, 'about'),
+      formStr(body, 'map_embed'),
+      formStr(body, 'instagram'),
+      formStr(body, 'telegram'),
+      formStr(body, 'hero_image'),
+      formStr(body, 'footer_note'),
+      Math.max(1, Math.min(200, formNum(body, 'teacher_upload_mb', 20))),
+      formBool(body, 'admission_open') ? 1 : 0,
     )
     .run();
   return c.redirect('/admin/settings?saved=1');
@@ -1196,16 +1270,40 @@ app.post('/admin/settings', async (c) => {
 /* ------------------------------------------------------------------ رسانه --- */
 
 app.get('/media/*', async (c) => {
-  if (!c.env.MEDIA) return c.notFound();
   const key = decodeURIComponent(c.req.path.replace(/^\/media\//, ''));
   if (!key) return c.notFound();
-  const object = await c.env.MEDIA.get(key);
-  if (!object) return c.notFound();
-  const headers = new Headers();
-  object.writeHttpMetadata(headers);
-  headers.set('etag', object.httpEtag);
-  headers.set('cache-control', 'public, max-age=31536000, immutable');
-  return new Response(object.body, { headers });
+  const res = await readStoredMedia(c.env, key);
+  return res || c.notFound();
+});
+
+/* ------------------------------------------------------------------- سئو --- */
+
+app.get('/sitemap.xml', async (c) => {
+  const base = new URL(c.req.url).origin;
+  const staticPages = ['/', '/about/', '/schedule/', '/career/', '/news/', '/achievements/', '/gallery/', '/contact/', '/self-knowledge/', '/admission-result/'];
+  let news: { id: number; published_at: string }[] = [];
+  try {
+    news = await query<{ id: number; published_at: string }>(
+      c.env.DB,
+      'SELECT id, published_at FROM news WHERE is_published = 1 ORDER BY published_at DESC LIMIT 500',
+    );
+  } catch {
+    news = [];
+  }
+  const urls = [
+    ...staticPages.map((p) => `  <url><loc>${base}${p}</loc><changefreq>weekly</changefreq></url>`),
+    ...news.map((n) => `  <url><loc>${base}/news/${n.id}/</loc><lastmod>${n.published_at || ''}</lastmod></url>`),
+  ];
+  return c.text(
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>`,
+    200,
+    { 'content-type': 'application/xml; charset=utf-8' },
+  );
+});
+
+app.get('/robots.txt', async (c) => {
+  const base = new URL(c.req.url).origin;
+  return c.text(`User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /panel/\nDisallow: /teacher/\nDisallow: /login\nSitemap: ${base}/sitemap.xml\n`);
 });
 
 /* -------------------------------------------------------------- آفلاین --- */
@@ -1248,7 +1346,18 @@ async function notFoundPage(c: any) {
   );
 }
 
-app.notFound((c) => notFoundPage(c));
+app.notFound(async (c) => {
+  // در Freebuff Sites فایل‌های ایستا از binding دارایی‌ها سرو می‌شوند.
+  if (c.env.ASSETS) {
+    try {
+      const asset = await c.env.ASSETS.fetch(c.req.raw);
+      if (asset.status !== 404) return asset;
+    } catch {
+      /* دارایی‌ها در دسترس نیستند؛ صفحهٔ ۴۰۴ معمول */
+    }
+  }
+  return notFoundPage(c);
+});
 
 app.onError(async (err, c) => {
   const message = err instanceof Error ? err.message : String(err);

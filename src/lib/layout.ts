@@ -97,25 +97,64 @@ export function layout(opts: LayoutOptions): Html {
       <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-pin"/></svg><span class="${settings?.address ? '' : 'ph-text'}">${settings?.address || '[نشانی مدرسه]'}</span></li>
       <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-mail"/></svg><span class="${settings?.email ? '' : 'ph-text'}">${settings?.email || '[نشانی ایمیل]'}</span></li>`;
 
+  const seoDescription =
+    opts.description ||
+    'وب‌سایت رسمی مدرسه شهدای ادب؛ محیطی برای یادگیری، رشد و ساختن فردایی بهتر.';
+  const social = (value: string | undefined, fallback: string) =>
+    value && /^https?:\/\//i.test(value) ? value : fallback;
+  const mapSrc = settings.map_embed?.trim()
+    ? settings.map_embed.trim()
+    : settings.address
+      ? `https://maps.google.com/maps?q=${encodeURIComponent(settings.address)}&output=embed&z=15`
+      : '';
+  const jsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'EducationalOrganization',
+    name: siteName,
+    description: seoDescription,
+    slogan: settings.slogan || undefined,
+    address: settings.address ? { '@type': 'PostalAddress', streetAddress: settings.address } : undefined,
+    telephone: settings.phone || undefined,
+    email: settings.email || undefined,
+    url: '/',
+  }).replace(/</g, '\\u003c');
+
   return html`<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>${opts.title}</title>
-  <meta name="description" content="${opts.description || 'وب‌سایت رسمی مدرسه شهدای ادب؛ محیطی برای یادگیری، رشد و ساختن فردایی بهتر.'}">
+  <meta name="description" content="${seoDescription}">
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#0B2A21">
-  <meta name="application-name" content="${siteName}">
+
+    <meta name="application-name" content="${siteName}">
+  <meta name="author" content="${siteName}">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="${siteName}">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fa_IR">
+  <meta property="og:site_name" content="${siteName}">
+  <meta property="og:title" content="${opts.title}">
+  <meta property="og:description" content="${seoDescription}">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${opts.title}">
+  <meta name="twitter:description" content="${seoDescription}">
+
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/favicon.png" sizes="64x64" type="image/png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/assistant.css">
+
+  <script type="application/ld+json">${rawHead(jsonLd)}</script>
   ${rawHead(opts.extraHead)}
 </head>
 <body data-search-endpoint="/api/search"${opts.bodyClass ? html` class="${opts.bodyClass}"` : ''}>
@@ -169,8 +208,8 @@ export function layout(opts: LayoutOptions): Html {
         </a>
         <p>محیطی برای یادگیری، رشد و ساختن فردایی بهتر.</p>
         <div class="social">
-          <a href="#social-telegram" aria-label="تلگرام (به‌زودی)"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></a>
-          <a href="#social-instagram" aria-label="اینستاگرام (به‌زودی)"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg></a>
+          <a href="${social(settings.telegram, '#social-telegram')}" aria-label="تلگرام مدرسه"${settings.telegram ? ' target="_blank" rel="noopener"' : ''}><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></a>
+          <a href="${social(settings.instagram, '#social-instagram')}" aria-label="اینستاگرام مدرسه"${settings.instagram ? ' target="_blank" rel="noopener"' : ''}><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg></a>
           <a href="#social-youtube" aria-label="یوتیوب (به‌زودی)"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></a>
         </div>
       </div>
@@ -191,9 +230,16 @@ export function layout(opts: LayoutOptions): Html {
         <h2 class="footer__title">راه‌های ارتباطی</h2>
         <ul class="footer__contact">${contactItems}</ul>
       </div>
+      ${mapSrc
+        ? html`<div class="footer__map">
+            <h2 class="footer__title">نشانی مدرسه روی نقشه</h2>
+            <div class="map-embed"><iframe src="${mapSrc}" title="نقشهٔ نشانی ${siteName}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
+            ${settings.address ? html`<a class="footer__map-link" href="https://maps.google.com/?q=${encodeURIComponent(settings.address)}" target="_blank" rel="noopener">مسیریابی در گوگل مپ ←</a>` : ''}
+          </div>`
+        : ''}
     </div>
     <div class="footer__bottom">
-      <div class="container">© <span id="year">۱۴۰۴</span> ${siteName} · تمامی حقوق مادی و معنوی محفوظ است.</div>
+      <div class="container">© <span id="year">۱۴۰۴</span> ${siteName}${settings.footer_note ? html` · ${settings.footer_note}` : ''} · تمامی حقوق مادی و معنوی محفوظ است.</div>
     </div>
   </footer>
 

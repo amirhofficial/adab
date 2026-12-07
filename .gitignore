@@ -5,3 +5,4 @@ dist/
 *.log
 .DS_Store
 shohadaye-adab-cloudflare.zip
+/freebuff-sites-build/
