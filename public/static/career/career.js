@@ -1,7 +1,4 @@
 (() => {
-  const root = document.getElementById('career-quiz-app');
-  if (!root) return;
-
   // فیلتر رشته‌های دانشگاهی و مشاغل
   function setupFilter(buttonSelector, cardSelector, countId, buttonDataKey, fieldAttribute) {
     const buttons = [...document.querySelectorAll(buttonSelector)];
@@ -24,6 +21,9 @@
   }
   setupFilter('[data-career-filter]', '#major-list .career-list-card', 'major-count', 'careerFilter', 'data-field');
   setupFilter('[data-job-filter]', '#job-list .career-list-card', 'job-count', 'jobFilter', 'data-fields');
+
+  const root = document.getElementById('career-quiz-app');
+  if (!root) return;
 
   let questions = [], fields = [], answers = [], step = 0;
   try { questions = JSON.parse(root.dataset.questions || '[]'); fields = JSON.parse(root.dataset.fields || '[]'); }

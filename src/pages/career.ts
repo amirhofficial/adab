@@ -1,5 +1,5 @@
 /** سه صفحهٔ راهنمای مسیر آینده — پورت‌شده از career/templates */
-import { html, each, Html, escapeHtml, faNum } from '../lib/html';
+import { html, each, Html } from '../lib/html';
 import { layout, pageHero } from '../lib/layout';
 import {
   career,
@@ -16,8 +16,6 @@ const CAREER_CSS = '/static/career/career.css';
 
 export function careerIndexPage(opts: { settings: SettingsRow; user: SessionUser | null }): Html {
   const { settings, user } = opts;
-  const quizJson = escapeHtml(JSON.stringify(career.QUIZ));
-  const fieldsJson = escapeHtml(JSON.stringify(career.FIELDS));
   const note = career.GENERAL_NOTE;
 
   const body = html`
@@ -29,7 +27,6 @@ export function careerIndexPage(opts: { settings: SettingsRow; user: SessionUser
     <a href="#career-fields">سه مسیر دبیرستان</a>
     <a href="#career-majors">رشته‌های دانشگاهی</a>
     <a href="#career-jobs">مشاغل</a>
-    <a href="#career-quiz">آزمون کوتاه</a>
     <a class="career-quicknav__accent" href="/self-knowledge/">آزمون خودشناسی ۳۰ سؤالی ←</a>
   </nav>
 
@@ -70,17 +67,6 @@ export function careerIndexPage(opts: { settings: SettingsRow; user: SessionUser
     <div class="career-skills">${each(career.SKILLS, (skill) => html`<article><h3>${skill.title}</h3><p>${skill.desc}</p></article>`)}</div>
   </details>
 
-  <section class="career-quiz" id="career-quiz">
-    <span class="eyebrow">خودشناسی</span><h2>کدام مسیر با علاقه‌هایت هم‌خوانی بیشتری دارد؟</h2>
-    <p>برای یک تحلیل دقیق‌تر، <a href="/self-knowledge/">آزمون خودشناسی ۳۰ سؤالی</a> را هم بده؛ نتیجهٔ این آزمون کوتاه فقط یک پیشنهاد اولیه برای گفت‌وگو با مشاور است.</p>
-    <div class="quiz-progress"><span id="quiz-progress-text">پرسش ۱ از ${faNum(career.QUIZ.length)}</span><div><i id="quiz-progress-bar"></i></div></div>
-    <div id="career-quiz-app" data-questions='${quizJson}' data-fields='${fieldsJson}'>
-      <p class="quiz-question" id="quiz-question">در حال آماده‌سازی آزمون...</p>
-      <div class="quiz-options" id="quiz-options"></div>
-      <div class="quiz-controls"><button type="button" id="quiz-prev" disabled>قبلی</button><button type="button" id="quiz-next" disabled>بعدی</button></div>
-      <div id="quiz-result" hidden></div>
-    </div>
-  </section>
 
   <p class="career-note">${note}</p>
 </div></section>
