@@ -115,7 +115,7 @@ export function homePage(opts: {
 <section class="hero" id="top" aria-labelledby="hero-title">
   <div class="media hero__media">
     ${settings.hero_image ? html`<img src="${mediaUrl(settings.hero_image)}" alt="نمای ساختمان ${settings.name}" width="1600" height="1000" fetchpriority="high" decoding="async">` : html`<img src="/static/images/hero/school-building.jpg" alt="نمای ساختمان مدرسه شهدای ادب" width="1600" height="1000" fetchpriority="high" decoding="async">`}
-    <div class="media__ph"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg><span>جای تصویر اصلی مدرسه</span><code>static/images/hero/school-building.jpg</code></div>
+    <div class="media__ph"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg><span>جای تصویر اصلی مدرسه</span><code>static/images/hero/photo_31791224657_x.jpg</code></div>
   </div>
   <span class="hero__arc" aria-hidden="true"></span>
   <div class="container hero__inner">
