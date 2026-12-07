@@ -1,3 +1,4 @@
+
 /** انواع مشترک Worker — Bindings و مدل‌های پایگاه داده */
 
 export type Role = 'admin' | 'teacher' | 'student';
@@ -7,8 +8,19 @@ export interface Env {
   MEDIA?: R2Bucket;
   ASSETS: Fetcher;
   SITE_NAME?: string;
-  /** فقط برای ساخت نخستین مدیر لازم است (wrangler secret put SETUP_TOKEN) */
+
+  /** فقط برای ساخت نخستین مدیر لازم است */
   SETUP_TOKEN?: string;
+
+  // دستیار هوشمند سایت
+  AI_API_KEY?: string;
+  AI_MODEL?: string;
+  AI_BASE_URL?: string;
+
+  // دستیار تصحیح و راهنمایی آزمون
+  OPENAI_API_KEY?: string;
+  OPENAI_BASE_URL?: string;
+  OPENAI_MODEL?: string;
 }
 
 export interface UserRow {
