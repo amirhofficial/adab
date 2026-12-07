@@ -25,6 +25,14 @@ export function careerIndexPage(opts: { settings: SettingsRow; user: SessionUser
 <section class="section career-page"><div class="container">
   <header class="career-intro"><span class="eyebrow">راهنمای مسیر آینده</span><h2>آینده‌ات را از امروز بساز</h2><span class="gold-rule"></span><p>هر مسیر موفقی با شناخت شروع می‌شود. اینجا می‌توانی رشته‌های دبیرستان، فرصت‌های دانشگاهی و مشاغل مرتبط را بررسی کنی و قدم بعدی را آگاهانه‌تر انتخاب کنی.</p></header>
 
+  <nav class="career-quicknav" aria-label="دسترسی سریع به بخش‌های راهنما">
+    <a href="#career-fields">سه مسیر دبیرستان</a>
+    <a href="#career-majors">رشته‌های دانشگاهی</a>
+    <a href="#career-jobs">مشاغل</a>
+    <a href="#career-quiz">آزمون کوتاه</a>
+    <a class="career-quicknav__accent" href="/self-knowledge/">آزمون خودشناسی ۳۰ سؤالی ←</a>
+  </nav>
+
   <section class="career-block" id="career-fields">
     <div class="career-section-heading"><span class="eyebrow">سه مسیر دبیرستان</span><h2>کدام مسیر به علاقه‌هایت نزدیک‌تر است؟</h2></div>
     <div class="career-fields">
@@ -32,12 +40,12 @@ export function careerIndexPage(opts: { settings: SettingsRow; user: SessionUser
     </div>
   </section>
 
-  <section class="career-block">
-    <div class="career-section-heading"><span class="eyebrow">از دبیرستان تا شغل آینده</span><h2>مسیر رسیدن به آینده چگونه است؟</h2></div>
+  <details class="career-fold" id="career-roadmap">
+    <summary><span class="eyebrow">از دبیرستان تا شغل آینده</span><h2>مسیر رسیدن به آینده چگونه است؟</h2><span class="career-fold__hint">برای دیدن مراحل باز کن</span></summary>
     <ol class="career-roadmap">
       ${each(career.ROADMAP, (step, i) => html`<li><span class="roadmap-number">${String(i + 1).padStart(2, '0')}</span><div><h3>${step.title}</h3><p>${step.desc}</p></div></li>`)}
     </ol>
-  </section>
+  </details>
 
   <section class="career-block" id="career-majors">
     <div class="career-section-heading"><span class="eyebrow">رشته‌های دانشگاهی</span><h2>در دانشگاه چه مسیرهایی پیش روی توست؟</h2><p>رشته دبیرستانی را انتخاب کن تا فهرست رشته‌های مرتبط را ببینی. برای جزئیات روی هر مورد بزن.</p></div>
@@ -57,14 +65,14 @@ export function careerIndexPage(opts: { settings: SettingsRow; user: SessionUser
     </div>
   </section>
 
-  <section class="career-block">
-    <div class="career-section-heading"><span class="eyebrow">مهارت‌های کلیدی</span><h2>مهارت‌هایی که در هر مسیری به کارت می‌آیند</h2><p>در کنار درس، این توانایی‌ها برای ادامه تحصیل و ورود به دنیای کار مفیدند.</p></div>
+  <details class="career-fold">
+    <summary><span class="eyebrow">مهارت‌های کلیدی</span><h2>مهارت‌هایی که در هر مسیری به کارت می‌آیند</h2><span class="career-fold__hint">۴ مهارت پایه</span></summary>
     <div class="career-skills">${each(career.SKILLS, (skill) => html`<article><h3>${skill.title}</h3><p>${skill.desc}</p></article>`)}</div>
-  </section>
+  </details>
 
   <section class="career-quiz" id="career-quiz">
     <span class="eyebrow">خودشناسی</span><h2>کدام مسیر با علاقه‌هایت هم‌خوانی بیشتری دارد؟</h2>
-    <p>به چند پرسش کوتاه پاسخ بده. نتیجه فقط یک پیشنهاد اولیه برای فکرکردن و گفت‌وگو با مشاور است، نه تشخیص قطعی استعداد.</p>
+    <p>برای یک تحلیل دقیق‌تر، <a href="/self-knowledge/">آزمون خودشناسی ۳۰ سؤالی</a> را هم بده؛ نتیجهٔ این آزمون کوتاه فقط یک پیشنهاد اولیه برای گفت‌وگو با مشاور است.</p>
     <div class="quiz-progress"><span id="quiz-progress-text">پرسش ۱ از ${faNum(career.QUIZ.length)}</span><div><i id="quiz-progress-bar"></i></div></div>
     <div id="career-quiz-app" data-questions='${quizJson}' data-fields='${fieldsJson}'>
       <p class="quiz-question" id="quiz-question">در حال آماده‌سازی آزمون...</p>

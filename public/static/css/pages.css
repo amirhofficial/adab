@@ -335,3 +335,12 @@ select[multiple] { min-height: 8rem; }
 .ach-highlights li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: .65rem .85rem; border-radius: var(--radius-sm); background: rgb(251 249 246 / .06); border: 1px solid rgb(251 249 246 / .12); }
 .ach-highlights strong { display: block; color: var(--color-on-dark); font-size: .9rem; }
 .ach-highlights small { color: var(--color-on-dark-muted); font-size: .75rem; }
+
+/* ---- نسخهٔ ۲: تایپوگرافی خبرها و افتخارات ---- */
+.prose p { font-size: 1.0125rem; line-height: 2.15; }
+.prose .article-media { margin-block: var(--space-3); }
+.news-card__title { line-height: 1.8; font-weight: 800; }
+.news-card__summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.panel-card > h2 + p.muted { line-height: 2; }
+.list-grid .panel-card h2 { line-height: 1.8; }
+.article-meta time { font-variant-numeric: tabular-nums; }
