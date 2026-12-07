@@ -172,7 +172,7 @@ export function homePage(opts: {
 <section class="section" id="about" aria-labelledby="about-title">
   <div class="container about">
     <div class="about__frame reveal">
-      ${mediaImage('static/images/hero/photo_31791224657_x.jpg', 'حیاط و فضای آموزشی مدرسه شهدای ادب', 1200, 900, 'about__media')}
+      ${mediaImage('static/images/about/photo_31791224657_x.jpg', 'حیاط و فضای آموزشی مدرسه شهدای ادب', 1200, 900, 'about__media')}
     </div>
     <div class="about__body reveal">
       <div>
