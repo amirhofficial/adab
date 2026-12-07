@@ -129,6 +129,7 @@ export function homePage(opts: {
           <svg class="icon icon--sm" aria-hidden="true"><use href="#i-login"/></svg>
           ورود به پنل دانش‌آموزی
         </a>
+        <a class="btn btn--ghost" href="/admission-result">استعلام نتیجهٔ پذیرش</a>
         <a class="btn btn--ghost" href="/about/">آشنایی با مدرسه</a>
       </div>
     </div>
@@ -178,6 +179,7 @@ ${settings.admission_open === 0
         <span class="eyebrow">پذیرش</span>
         <h2 class="section-title" id="admission-home-title">استعلام نتیجهٔ پذیرش</h2>
         <p class="muted">دانش‌آموزان تازه‌وارد با نام کاربری و رمز عبوری که مدرسه به آن‌ها داده است، نتیجهٔ آزمون ورودی را می‌بینند.</p>
+        <p class="form-hint">این بخش مستقل از پنل دانش‌آموزی است و نیازی به ورود به حساب کاربری ندارد.</p>
       </div>
       <form class="admission-home__form" method="post" action="/admission-result">
         <div class="field"><label for="home-username">نام کاربری</label><input id="home-username" name="username" required maxlength="60" autocomplete="username"></div>

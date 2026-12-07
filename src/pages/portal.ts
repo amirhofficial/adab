@@ -187,7 +187,7 @@ export function studentHomePage(opts: {
     ${opts.admissionOpen
       ? html`<div class="promo-strip">
           <div><strong>دانش‌آموز تازه‌وارد هستی؟</strong><p class="muted small">با نام و نام کاربری، نتیجهٔ آزمون ورودی خودت را ببین.</p></div>
-          <a class="btn btn--dark" href="/admission-result/">استعلام نتیجهٔ پذیرش</a>
+          <a class="btn btn--dark" href="/admission-result">استعلام نتیجهٔ پذیرش</a>
         </div>`
       : ''}`;
 
@@ -1151,6 +1151,6 @@ ${pageHero('استعلام نتیجهٔ پذیرش', 'دانش‌آموزان ت
     body,
     settings: opts.settings,
     user: opts.user,
-    active: 'admissions',
+    active: 'admission',
   });
 }

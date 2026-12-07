@@ -80,6 +80,7 @@ export function layout(opts: LayoutOptions): Html {
 
   const sheetLinks = html`<ul>
       <li><a href="/#top" data-spy>صفحه اصلی <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+      <li><a href="/admission-result">استعلام نتیجهٔ پذیرش <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
       <li><a href="/#about" data-spy>درباره مدرسه <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
       <li><a href="/news/">اخبار و اطلاعیه‌ها <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
       <li><a href="/achievements/">افتخارات <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
