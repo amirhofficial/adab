@@ -563,6 +563,7 @@ export function adminSettings(opts: {
       </div>
       <div class="form-grid form-grid--2">
         <div class="field"><label for="hero_image">کلید تصویر هدر صفحه اصلی</label><input id="hero_image" name="hero_image" maxlength="300" value="${s.hero_image || ''}" placeholder="media/hero.jpg"></div>
+        <div class="field"><label for="about_image">کلید تصویر بخش دربارهٔ مدرسه</label><input id="about_image" name="about_image" maxlength="300" value="${s.about_image || ''}" placeholder="static/images/about/campus.jpg"></div>
         <div class="field"><label for="teacher_upload_mb">سقف پیش‌فرض بارگذاری دبیر (مگابایت)</label><input id="teacher_upload_mb" name="teacher_upload_mb" type="number" min="1" max="200" value="${s.teacher_upload_mb ?? 20}"></div>
       </div>
       <div class="field"><label for="map_embed">نشانی نقشهٔ گوگل (src یا لینک embed)</label><input id="map_embed" name="map_embed" maxlength="1000" value="${s.map_embed || ''}" placeholder="https://maps.google.com/maps?...&output=embed"><span class="form-hint">خالی بگذارید تا از روی نشانی مدرسه ساخته شود.</span></div>

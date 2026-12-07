@@ -1187,7 +1187,7 @@ app.post('/admin/settings', async (c) => {
   await c.env.DB.prepare(
     `UPDATE site_settings SET name = ?, slogan = ?, address = ?, phone = ?, email = ?,
        academic_year = ?, about = ?, map_embed = ?, instagram = ?, telegram = ?, hero_image = ?,
-       footer_note = ?, teacher_upload_mb = ?, admission_open = ? WHERE id = 1`,
+       about_image = ?, footer_note = ?, teacher_upload_mb = ?, admission_open = ? WHERE id = 1`,
   )
     .bind(
       name,
@@ -1201,6 +1201,7 @@ app.post('/admin/settings', async (c) => {
       formStr(body, 'instagram'),
       formStr(body, 'telegram'),
       formStr(body, 'hero_image'),
+      formStr(body, 'about_image'),
       formStr(body, 'footer_note'),
       Math.max(1, Math.min(200, formNum(body, 'teacher_upload_mb', 20))),
       formBool(body, 'admission_open') ? 1 : 0,

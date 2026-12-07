@@ -41,6 +41,7 @@ export interface SettingsRow {
   instagram?: string;
   telegram?: string;
   hero_image?: string;
+  about_image?: string;
   footer_note?: string;
   teacher_upload_mb?: number;
   admission_open?: number;
