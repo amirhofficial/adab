@@ -4,9 +4,6 @@
   "name": "adab",
   "main": "src/index.ts",
   "compatibility_date": "2025-01-01",
-  "compatibility_flags": [
-    "nodejs_compat"
-  ],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
@@ -24,8 +21,5 @@
   // "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "adab-media" }],
   "observability": {
     "enabled": true
-  },
-  "vars": {
-    "SITE_NAME": "مدرسه شهدای ادب"
   }
 }

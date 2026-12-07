@@ -62,6 +62,7 @@ import { searchPage, type SearchResult } from './pages/search';
 import { registerPortal } from './routes/portal';
 import { registerAdminExtra } from './routes/admin-extra';
 import { readStoredMedia, storeUpload } from './lib/media';
+import { ensureSchema } from './lib/bootstrap';
 
 type AppEnv = { Bindings: Env };
 const app = new Hono<AppEnv>({ strict: false });
@@ -208,6 +209,12 @@ app.use('*', async (c, next) => {
       if (originHost && originHost !== host) return c.text('درخواست غیرمجاز است.', 403);
     }
   }
+  await next();
+});
+
+// آماده‌سازی خودکار پایگاه داده در محیط تازه (Sites/Preview)
+app.use('*', async (c, next) => {
+  await ensureSchema(c.env);
   await next();
 });
 
@@ -1262,7 +1269,18 @@ async function notFoundPage(c: any) {
   );
 }
 
-app.notFound((c) => notFoundPage(c));
+app.notFound(async (c) => {
+  // در Freebuff Sites فایل‌های ایستا از binding دارایی‌ها سرو می‌شوند.
+  if (c.env.ASSETS) {
+    try {
+      const asset = await c.env.ASSETS.fetch(c.req.raw);
+      if (asset.status !== 404) return asset;
+    } catch {
+      /* دارایی‌ها در دسترس نیستند؛ صفحهٔ ۴۰۴ معمول */
+    }
+  }
+  return notFoundPage(c);
+});
 
 app.onError(async (err, c) => {
   const message = err instanceof Error ? err.message : String(err);
