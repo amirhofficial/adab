@@ -28,17 +28,21 @@ export const formBool = (b: FormBody, key: string): boolean => {
   return v === 'on' || v === '1' || v === 'true';
 };
 
-const NAV = [
-  { href: '/admin/', label: 'داشبورد', key: 'dashboard' },
-  { href: '/admin/news', label: 'اخبار', key: 'news' },
-  { href: '/admin/achievements', label: 'افتخارات', key: 'achievements' },
-  { href: '/admin/gallery', label: 'گالری', key: 'gallery' },
-  { href: '/admin/announcements', label: 'اطلاعیه‌ها', key: 'announcements' },
-  { href: '/admin/media', label: 'فایل‌ها و تصاویر (R2)', key: 'media' },
-  { href: '/admin/admissions', label: 'درخواست‌های ثبت‌نام', key: 'admissions' },
-  { href: '/admin/messages', label: 'پیام‌های تماس', key: 'messages' },
-  { href: '/admin/users', label: 'کاربران', key: 'users' },
-  { href: '/admin/settings', label: 'تنظیمات مدرسه', key: 'settings' },
+const NAV: { href: string; label: string; key: string; group?: string; icon?: string }[] = [
+  { href: '/admin/', label: 'داشبورد', key: 'dashboard', group: 'نمای کلی', icon: '▦' },
+  { href: '/admin/news', label: 'اخبار', key: 'news', group: 'محتوای سایت', icon: '📰' },
+  { href: '/admin/achievements', label: 'افتخارات', key: 'achievements', group: 'محتوای سایت', icon: '🏆' },
+  { href: '/admin/gallery', label: 'گالری', key: 'gallery', group: 'محتوای سایت', icon: '🖼️' },
+  { href: '/admin/announcements', label: 'اطلاعیه‌ها', key: 'announcements', group: 'محتوای سایت', icon: '📣' },
+  { href: '/admin/media', label: 'فایل‌ها و تصاویر', key: 'media', group: 'محتوای سایت', icon: '📁' },
+  { href: '/admin/users', label: 'کاربران', key: 'users', group: 'مدرسه', icon: '👥' },
+  { href: '/admin/admission-results', label: 'نتایج پذیرش', key: 'admission-results', group: 'مدرسه', icon: '✅' },
+  { href: '/admin/admissions', label: 'درخواست‌های ثبت‌نام', key: 'admissions', group: 'مدرسه', icon: '📝' },
+  { href: '/admin/principals', label: 'مدیران مدرسه', key: 'principals', group: 'مدرسه', icon: '🎓' },
+  { href: '/admin/contests', label: 'مسابقات', key: 'contests', group: 'مدرسه', icon: '🥇' },
+  { href: '/admin/exams', label: 'آزمون‌ها', key: 'exams', group: 'مدرسه', icon: '🧪' },
+  { href: '/admin/messages', label: 'پیام‌های تماس', key: 'messages', group: 'ارتباطات', icon: '✉️' },
+  { href: '/admin/settings', label: 'تنظیمات مدرسه', key: 'settings', group: 'سامانه', icon: '⚙️' },
 ];
 
 export function adminShell(opts: {
@@ -49,12 +53,17 @@ export function adminShell(opts: {
   description?: string;
   actions?: Html | string;
   content: Html;
+  extraJs?: string;
 }): Html {
+  let group = '';
   const body = html`
 ${pageHero(opts.title, opts.description || '', 'پنل مدیریت مدرسه', '/admin/')}
 <section class="section" style="padding-top:var(--space-5)"><div class="container admin-shell">
   <nav class="admin-nav" aria-label="بخش‌های مدیریت">
-    ${each(NAV, (item) => html`<a href="${item.href}"${item.key === opts.path ? html` aria-current="page"` : ''}>${item.label}</a>`)}
+    ${each(NAV, (item) => {
+      const heading = item.group && item.group !== group ? (group = item.group) : '';
+      return html`${heading ? html`<span class="admin-nav__group">${heading}</span>` : ''}<a href="${item.href}"${item.key === opts.path ? html` aria-current="page"` : ''}><span aria-hidden="true">${item.icon || '·'}</span>${item.label}</a>`;
+    })}
     <a href="/" target="_blank" rel="noopener">مشاهده سایت ↗</a>
     <form method="post" action="/logout"><button class="link-danger" type="submit" style="padding:.65rem .75rem;text-align:start">خروج از حساب</button></form>
   </nav>
@@ -72,6 +81,7 @@ ${pageHero(opts.title, opts.description || '', 'پنل مدیریت مدرسه',
     description: 'پنل مدیریت مدرسه شهدای ادب',
     extraHead: '<link rel="stylesheet" href="/static/css/pages.css">',
     body,
+    extraJs: opts.extraJs,
     settings: opts.settings,
     user: opts.user,
     active: 'admin',
@@ -166,7 +176,7 @@ export function adminNewsForm(opts: {
 }): Html {
   const n = opts.item;
   const content = html`
-    <form class="panel-card stack" method="post" action="${n ? `/admin/news/${n.id}` : '/admin/news'}">
+    <form class="panel-card stack" method="post" action="${n ? `/admin/news/${n.id}` : '/admin/news'}" enctype="multipart/form-data">
       <h2>${n ? 'ویرایش خبر' : 'خبر تازه'}</h2>
       ${opts.error ? html`<p class="alert alert--error" role="alert">${opts.error}</p>` : ''}
       <div class="field"><label for="title">عنوان</label><input id="title" name="title" required maxlength="200" value="${n?.title || ''}"></div>
@@ -179,9 +189,10 @@ export function adminNewsForm(opts: {
       <div class="field"><label for="summary">خلاصه</label><textarea id="summary" name="summary" maxlength="400" style="min-height:4.5rem">${n?.summary || ''}</textarea></div>
       <div class="field"><label for="body">متن کامل</label><textarea id="body" name="body" maxlength="20000" style="min-height:12rem">${n?.body || ''}</textarea></div>
       <div class="form-grid form-grid--2">
-        <div class="field"><label for="image_key">کلید تصویر</label><input id="image_key" name="image_key" value="${n?.image_key || ''}" placeholder="media/news/....jpg"><span class="form-hint">فایل را از بخش «فایل‌ها و تصاویر» بارگذاری کنید و کلید آن را اینجا بگذارید.</span></div>
-        <div class="field"><label for="image_alt">متن جایگزین تصویر</label><input id="image_alt" name="image_alt" value="${n?.image_alt || ''}" maxlength="150"></div>
+        <div class="field"><label for="image">تصویر خبر (بارگذاری مستقیم)</label><input id="image" name="image" type="file" accept="image/*"><span class="form-hint">فقط تصویر را انتخاب کن؛ خودِ سایت آن را ذخیره و به خبر وصل می‌کند.</span></div>
+        <div class="field"><label for="image_key">یا کلید/نشانی تصویر موجود</label><input id="image_key" name="image_key" value="${n?.image_key || ''}" placeholder="news/....jpg"></div>
       </div>
+      <div class="field"><label for="image_alt">متن جایگزین تصویر</label><input id="image_alt" name="image_alt" value="${n?.image_alt || ''}" maxlength="150"></div>
       <label class="checkbox-row"><input type="checkbox" name="is_published" ${!n || n.is_published ? html` checked` : ''}> منتشر شود</label>
       <label class="checkbox-row"><input type="checkbox" name="is_placeholder" ${n?.is_placeholder ? html` checked` : ''}> این محتوا نمونه است (برچسب «نمونه» نمایش داده می‌شود)</label>
       <div class="form-actions">
@@ -227,7 +238,7 @@ export function adminAchievementForm(opts: {
   const a = opts.item;
   const cats = ['علمی', 'فرهنگی', 'ورزشی', 'هنری'];
   const content = html`
-    <form class="panel-card stack" method="post" action="${a ? `/admin/achievements/${a.id}` : '/admin/achievements'}">
+    <form class="panel-card stack" method="post" action="${a ? `/admin/achievements/${a.id}` : '/admin/achievements'}" enctype="multipart/form-data">
       <h2>${a ? 'ویرایش افتخار' : 'ثبت افتخار'}</h2>
       ${opts.error ? html`<p class="alert alert--error" role="alert">${opts.error}</p>` : ''}
       <div class="field"><label for="title">عنوان</label><input id="title" name="title" required maxlength="200" value="${a?.title || ''}"></div>
@@ -237,8 +248,9 @@ export function adminAchievementForm(opts: {
       </div>
       <div class="form-grid form-grid--2">
         <div class="field"><label for="student_name">نام دانش‌آموز</label><input id="student_name" name="student_name" maxlength="120" value="${a?.student_name || ''}"></div>
-        <div class="field"><label for="image_key">کلید تصویر (اختیاری)</label><input id="image_key" name="image_key" value="${a?.image_key || ''}"></div>
+        <div class="field"><label for="image">تصویر (اختیاری — بارگذاری مستقیم)</label><input id="image" name="image" type="file" accept="image/*"></div>
       </div>
+      <div class="field"><label for="image_key">یا کلید/نشانی تصویر موجود</label><input id="image_key" name="image_key" value="${a?.image_key || ''}"></div>
       <div class="field"><label for="description">توضیحات</label><textarea id="description" name="description" maxlength="5000">${a?.description || ''}</textarea></div>
       <label class="checkbox-row"><input type="checkbox" name="is_published" ${!a || a.is_published ? html` checked` : ''}> منتشر شود</label>
       <div class="form-actions"><button class="btn btn--dark" type="submit">${a ? 'ذخیره تغییرات' : 'ثبت'}</button><a class="link-more" href="/admin/achievements">انصراف</a></div>
@@ -544,7 +556,18 @@ export function adminSettings(opts: {
       </div>
       <div class="field"><label for="address">نشانی</label><input id="address" name="address" maxlength="300" value="${s.address}"></div>
       <div class="field"><label for="academic_year">سال تحصیلی</label><input id="academic_year" name="academic_year" maxlength="20" value="${s.academic_year}"></div>
+      <div class="form-grid form-grid--2">
+        <div class="field"><label for="instagram">اینستاگرام (نشانی کامل)</label><input id="instagram" name="instagram" maxlength="200" value="${s.instagram || ''}" placeholder="https://instagram.com/..."></div>
+        <div class="field"><label for="telegram">تلگرام (نشانی کامل)</label><input id="telegram" name="telegram" maxlength="200" value="${s.telegram || ''}" placeholder="https://t.me/..."></div>
+      </div>
+      <div class="form-grid form-grid--2">
+        <div class="field"><label for="hero_image">کلید تصویر هدر صفحه اصلی</label><input id="hero_image" name="hero_image" maxlength="300" value="${s.hero_image || ''}" placeholder="media/hero.jpg"></div>
+        <div class="field"><label for="teacher_upload_mb">سقف پیش‌فرض بارگذاری دبیر (مگابایت)</label><input id="teacher_upload_mb" name="teacher_upload_mb" type="number" min="1" max="200" value="${s.teacher_upload_mb ?? 20}"></div>
+      </div>
+      <div class="field"><label for="map_embed">نشانی نقشهٔ گوگل (src یا لینک embed)</label><input id="map_embed" name="map_embed" maxlength="1000" value="${s.map_embed || ''}" placeholder="https://maps.google.com/maps?...&output=embed"><span class="form-hint">خالی بگذارید تا از روی نشانی مدرسه ساخته شود.</span></div>
+      <div class="field"><label for="footer_note">یادداشت فوتر</label><input id="footer_note" name="footer_note" maxlength="200" value="${s.footer_note || ''}"></div>
       <div class="field"><label for="about">درباره مدرسه (متن صفحه اصلی)</label><textarea id="about" name="about" maxlength="5000">${s.about}</textarea></div>
+      <label class="checkbox-row"><input type="checkbox" name="admission_open"${s.admission_open === 0 ? '' : html` checked`}> صفحهٔ استعلام نتیجهٔ پذیرش فعال باشد</label>
       <div class="form-actions"><button class="btn btn--dark" type="submit">ذخیره تنظیمات</button></div>
     </form>`;
   return adminShell({ ...opts, path: 'settings', title: 'تنظیمات مدرسه', content });

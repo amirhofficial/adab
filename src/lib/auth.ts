@@ -6,7 +6,9 @@ import type { Context } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import type { Env, Role, SessionUser } from '../types';
 
-const ITERATIONS = 120_000;
+// Workers WebCrypto حداکثر ۱۰۰٬۰۰۰ تکرار PBKDF2 را می‌پذیرد؛ بیشتر از آن
+// با NotSupportedError شکست می‌خورد و ساخت مدیر/ورود را ۵۰۰ می‌کند.
+const ITERATIONS = 100_000;
 const COOKIE = 'sa_session';
 const SESSION_DAYS = 7;
 

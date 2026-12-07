@@ -14,3 +14,55 @@
 .career-filter{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0}.career-filter button{border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-text);border-radius:999px;padding:.55rem 1rem;font:inherit;font-size:.88rem;cursor:pointer}.career-filter button[aria-pressed=true]{background:var(--color-primary);color:var(--color-on-dark);border-color:var(--color-primary)}.career-count{font-size:.85rem;color:var(--color-muted);margin:.5rem 0}.career-list-card[hidden]{display:none!important}
 @media(max-width:900px){.career-home-grid{grid-template-columns:1fr 1fr}.career-roadmap{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.career-home-grid{grid-template-columns:1fr}.career-roadmap{grid-template-columns:1fr}.career-home-card{min-height:12rem}}
+
+/* ---- نسخهٔ ۲: ناوبری سریع و بخش‌های تاشو ---- */
+.career-quicknav {
+  position: sticky;
+  top: 4.4rem;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  padding: .55rem;
+  margin-block: 1.25rem 1.75rem;
+  background: rgb(251 249 246 / .94);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--color-border, #E4DDD1);
+  border-radius: 999px;
+  box-shadow: 0 6px 20px rgb(11 42 33 / .08);
+}
+.career-quicknav a {
+  padding: .4rem .8rem;
+  border-radius: 999px;
+  font-size: .78rem;
+  color: var(--color-primary, #0B2A21);
+  white-space: nowrap;
+}
+.career-quicknav a:hover { background: #F3E7D3; }
+.career-quicknav__accent { background: #0B2A21; color: #F3E7D3 !important; margin-inline-start: auto; font-weight: 700; }
+.career-quicknav__accent:hover { background: #144537; }
+
+.career-fold {
+  margin-block: 1.25rem;
+  border: 1px solid var(--color-border, #E4DDD1);
+  border-radius: 1rem;
+  background: #FBF9F6;
+  padding: 1rem 1.1rem;
+}
+.career-fold > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .35rem .75rem;
+  cursor: pointer;
+  list-style: none;
+}
+.career-fold > summary::-webkit-details-marker { display: none; }
+.career-fold > summary h2 { margin: 0; }
+.career-fold__hint { font-size: .72rem; color: var(--color-muted, #6B6B66); }
+.career-fold[open] > summary { margin-bottom: .85rem; }
+@media (max-width: 640px) {
+  .career-quicknav { position: static; border-radius: .9rem; }
+  .career-quicknav__accent { margin-inline-start: 0; }
+}

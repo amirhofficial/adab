@@ -1,3 +1,7 @@
 # این فایل را به .dev.vars کپی کنید (فقط برای اجرای محلی؛ در Git ثبت نشود)
 # کد لازم برای ساخت نخستین حساب مدیر در /setup
 SETUP_TOKEN=local-dev-setup-token
+
+# اختیاری: برای دستیار هوشمند تصحیح آزمون (در محیط واقعی از Secrets تنظیم کنید)
+# OPENAI_API_KEY=
+# OPENAI_MODEL=gpt-4o-mini
