@@ -212,9 +212,9 @@ button { cursor: pointer; }
 
 /* ---------- 9) ABOUT ---------- */
 .about { display: grid; gap: var(--space-6); align-items: center; }
-.about__frame { position: relative; margin: .5rem; }
-.about__frame::before { content: ""; position: absolute; inset: -.5rem; border: 1px solid var(--color-gold); border-radius: calc(var(--radius-md) + 4px); opacity: .6; pointer-events: none; transform: translate(.375rem, .375rem); }
-.about__media { position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+.about__frame { position: relative; padding: .5rem; }
+.about__frame::before { content: ""; position: absolute; inset: 0; border: 1px solid var(--color-gold); border-radius: calc(var(--radius-md) + 6px); opacity: .7; pointer-events: none; }
+.about__media { position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius-md); box-shadow: var(--shadow-md); overflow: hidden; }
 .about__body { display: grid; gap: var(--space-4); justify-items: start; }
 .about__body > p { color: var(--color-muted); }
 .values { display: grid; width: 100%; }
