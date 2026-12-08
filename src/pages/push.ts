@@ -31,7 +31,10 @@ export function adminPushPage(opts: {
         <div class="stat-card"><span class="stat-card__value">${fa(opts.stats.students)}</span><span class="stat-card__label">دانش‌آموز</span></div>
         <div class="stat-card"><span class="stat-card__value">${fa(opts.stats.staff)}</span><span class="stat-card__label">دبیر/مدیر</span></div>
       </div>
-      <p><button class="btn btn--dark" type="button" data-notify-toggle hidden>روشن‌کردن اعلان روی این دستگاه</button></p>
+      <p><button class="btn btn--dark" type="button" data-notify-toggle aria-pressed="false" hidden>
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-bell"/></svg>
+        <span data-notify-text>روشن‌کردن اعلان روی این دستگاه</span>
+      </button></p>
       ${result}
       ${opts.error ? html`<p class="alert alert--error" role="alert">${opts.error}</p>` : ''}
     </div>

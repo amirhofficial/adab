@@ -230,10 +230,14 @@
     const enabled = () => localStorage.getItem(KEY) === '1' && Notification.permission === 'granted';
 
     const paint = () => btns.forEach((b) => {
+      const on = enabled();
       b.hidden = false;
-      b.setAttribute('aria-pressed', String(enabled()));
-      b.textContent = enabled() ? '🔔 اعلان‌ها روشن است' : '🔔 روشن‌کردن اعلان‌ها';
-      b.title = enabled() ? 'برای خاموش‌کردن بزنید' : 'اعلان خبر و اطلاعیه، حتی وقتی سایت بسته است';
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-label', on ? 'اعلان‌های سایت روشن است؛ برای خاموش‌کردن بزنید' : 'روشن‌کردن اعلان‌های سایت');
+      b.title = on ? 'اعلان‌های سایت روشن است — برای خاموش‌کردن بزنید' : 'اعلان خبر و اطلاعیه، حتی وقتی سایت بسته است';
+      /* آیکون و چیدمان دکمه دست‌نخورده می‌ماند؛ فقط متن دکمه‌های متنی عوض می‌شود. */
+      const label = b.querySelector('[data-notify-text]');
+      if (label) label.textContent = on ? 'اعلان‌ها روشن است' : 'روشن‌کردن اعلان روی این دستگاه';
     });
 
     let registration = null;
