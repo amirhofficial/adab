@@ -46,8 +46,22 @@ export function keywordOverlap(answer: string, rubric: string): number {
   return hit / key.size;
 }
 
+/**
+ * پیکربندی سرویس هوش مصنوعی. فاصله و کوتیشن‌های اضافی (موقع paste شدن در
+ * secret) حذف می‌شوند، چون یک کوتیشن اشتباه کل نشانی را خراب می‌کند.
+ */
+function providerConfig(env: Env): { base: string; model: string; key: string } {
+  const clean = (value: string | undefined, fallback = '') =>
+    (value || fallback).trim().replace(/^[\s"']+|[\s"']+$/g, '');
+  return {
+    base: clean(env.OPENAI_BASE_URL, 'https://api.openai.com/v1').replace(/\/+$/, ''),
+    model: clean(env.OPENAI_MODEL, 'gpt-4o-mini'),
+    key: clean(env.OPENAI_API_KEY),
+  };
+}
+
 export function aiAvailable(env: Env): boolean {
-  return !!env.OPENAI_API_KEY;
+  return !!providerConfig(env).key;
 }
 
 export async function suggestGrade(
@@ -59,16 +73,16 @@ export async function suggestGrade(
     return { points: 0, feedback: 'پاسخی ثبت نشده است.', mode: 'local' };
   }
   if (aiAvailable(env)) {
+    const cfg = providerConfig(env);
     try {
-      const base = (env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
-      const res = await fetch(`${base}/chat/completions`, {
+      const res = await fetch(`${cfg.base}/chat/completions`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          authorization: `Bearer ${env.OPENAI_API_KEY}`,
+          authorization: `Bearer ${cfg.key}`,
         },
         body: JSON.stringify({
-          model: env.OPENAI_MODEL || 'gpt-4o-mini',
+          model: cfg.model,
           temperature: 0.2,
           response_format: { type: 'json_object' },
           messages: [
@@ -143,24 +157,31 @@ const ASSISTANT_SYSTEM = [
  * در صورت نبود کلید یا خطای سرویس، mode = 'off' برمی‌گردد تا مسیر API
  * پیام روشن به کاربر بدهد.
  */
+export interface AssistantResult {
+  reply: string;
+  mode: 'ai' | 'off';
+  /** علت خطا برای مدیر سایت (بدون هیچ بخشی از کلید) */
+  detail?: string;
+}
+
 export async function assistantReply(
   env: Env,
   messages: ChatTurn[],
   context: string,
-): Promise<{ reply: string; mode: 'ai' | 'off' }> {
-  if (!aiAvailable(env)) return { reply: '', mode: 'off' };
+): Promise<AssistantResult> {
+  const cfg = providerConfig(env);
+  if (!cfg.key) return { reply: '', mode: 'off', detail: 'کلید هوش مصنوعی تنظیم نشده است.' };
   try {
-    const base = (env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
-    const res = await fetch(`${base}/chat/completions`, {
+    const res = await fetch(`${cfg.base}/chat/completions`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        authorization: `Bearer ${env.OPENAI_API_KEY}`,
+        authorization: `Bearer ${cfg.key}`,
       },
       body: JSON.stringify({
-        model: env.OPENAI_MODEL || 'gpt-4o-mini',
+        model: cfg.model,
         temperature: 0.4,
-        max_tokens: 700,
+        max_tokens: 1500,
         messages: [
           { role: 'system', content: ASSISTANT_SYSTEM },
           {
@@ -172,12 +193,32 @@ export async function assistantReply(
       }),
       signal: AbortSignal.timeout(25000),
     });
-    if (!res.ok) return { reply: '', mode: 'off' };
-    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    const reply = (data.choices?.[0]?.message?.content || '').trim().slice(0, 2000);
-    if (!reply) return { reply: '', mode: 'off' };
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      return {
+        reply: '',
+        mode: 'off',
+        detail: `کد ${res.status} از ${new URL(cfg.base).host} با مدل ${cfg.model}: ${text.slice(0, 220)}`,
+      };
+    }
+    const data = (await res.json()) as {
+      choices?: { message?: { content?: string }; finish_reason?: string }[];
+    };
+    const choice = data.choices?.[0];
+    const reply = (choice?.message?.content || '').trim().slice(0, 2000);
+    if (!reply) {
+      return {
+        reply: '',
+        mode: 'off',
+        detail: `پاسخ خالی از مدل ${cfg.model} (finish_reason: ${choice?.finish_reason || 'نامشخص'})`,
+      };
+    }
     return { reply, mode: 'ai' };
-  } catch {
-    return { reply: '', mode: 'off' };
+  } catch (err) {
+    return {
+      reply: '',
+      mode: 'off',
+      detail: `خطای شبکه/نشانی: ${cfg.base} — ${(err as Error).message}`.slice(0, 300),
+    };
   }
 }

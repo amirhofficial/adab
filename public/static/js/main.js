@@ -408,6 +408,7 @@
         const data = await res.json();
         if (!res.ok || !data.reply) {
           addMsg('bot', 'الان نتوانستم پاسخ بدهم. لطفاً دوباره تلاش کن.');
+          if (data && data.detail) addMsg('note', String(data.detail).slice(0, 300));
           setStatus('خطا');
           return;
         }

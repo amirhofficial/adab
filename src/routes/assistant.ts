@@ -153,8 +153,13 @@ export function registerAssistant(app: Hono<any>): void {
     const context = await buildContext(c.env);
     const result = await assistantReply(c.env, turns, context);
     if (result.mode !== 'ai' || !result.reply) {
+      if (result.detail) console.error('[assistant]', result.detail);
       return c.json(
-        { error: 'ai_failed', message: 'دستیار الان پاسخ نداد؛ لطفاً دوباره تلاش کنید.' },
+        {
+          error: 'ai_failed',
+          message: 'دستیار الان پاسخ نداد؛ لطفاً دوباره تلاش کنید.',
+          detail: result.detail,
+        },
         502,
       );
     }
