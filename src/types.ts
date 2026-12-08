@@ -9,6 +9,10 @@ export interface Env {
   SITE_NAME?: string;
   /** فقط برای ساخت نخستین مدیر لازم است (wrangler secret put SETUP_TOKEN) */
   SETUP_TOKEN?: string;
+  /** اختیاری: فضای ذخیره‌سازی بیرونی رایگان (بدون کارت بانکی) — Supabase Storage */
+  SUPABASE_URL?: string;
+  SUPABASE_KEY?: string;
+  SUPABASE_BUCKET?: string;
   /** اختیاری: برای دستیار هوشمند تصحیح و راهنمایی (Sites → Secrets) */
   OPENAI_API_KEY?: string;
   OPENAI_BASE_URL?: string;

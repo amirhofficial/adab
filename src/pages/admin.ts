@@ -405,13 +405,19 @@ export function adminMedia(opts: {
   objects: { key: string; size: number; uploaded?: string }[];
   uploadedKey?: string;
   error?: string;
-  r2Ready: boolean;
+  backend: 'r2' | 'external' | 'd1';
 }): Html {
+  const backendNote =
+    opts.backend === 'r2'
+      ? html`<p class="alert alert--ok">فضای ذخیره‌سازی متصل است: <strong>Cloudflare R2</strong>.</p>`
+      : opts.backend === 'external'
+        ? html`<p class="alert alert--ok">فضای ذخیره‌سازی متصل است: <strong>Supabase Storage</strong>.</p>`
+        : html`<p class="alert alert--error">هنوز فضای ذخیره‌سازی متصل نیست؛ فایل‌ها فقط تا ۲ مگابایت و داخل دیتابیس ذخیره می‌شوند. برای فایل بزرگ‌تر، یا R2 (binding با نام MEDIA) را فعال کنید یا Supabase Storage را با متغیرهای <code class="ltr">SUPABASE_URL</code> و <code class="ltr">SUPABASE_KEY</code> تنظیم کنید.</p>`;
   const content = html`
     <div class="panel-card stack">
-      <h2>بارگذاری فایل در R2</h2>
+      <h2>بارگذاری فایل</h2>
       ${opts.error ? html`<p class="alert alert--error" role="alert">${opts.error}</p>` : ''}
-      ${!opts.r2Ready ? html`<p class="alert alert--error">اتصال R2 (binding با نام MEDIA) در دسترس نیست. در wrangler.jsonc بخش r2_buckets را تنظیم و باکس را بسازید.</p>` : ''}
+      ${backendNote}
       ${opts.uploadedKey ? html`<p class="alert alert--ok">فایل بارگذاری شد. کلید آن: <code class="ltr">${opts.uploadedKey}</code></p>` : ''}
       <form method="post" action="/admin/media" enctype="multipart/form-data" class="stack">
         <div class="field"><label for="file">انتخاب فایل (تصویر، PDF، …)</label><input id="file" name="file" type="file" accept="image/*,application/pdf" required></div>

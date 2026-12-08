@@ -62,7 +62,7 @@ import { searchPage, type SearchResult } from './pages/search';
 import { registerPortal } from './routes/portal';
 import { registerAdminExtra } from './routes/admin-extra';
 import { registerAssistant } from './routes/assistant';
-import { readStoredMedia, storeUpload } from './lib/media';
+import { mediaBackend, readStoredMedia, storeUpload } from './lib/media';
 import { ensureSchema } from './lib/bootstrap';
 import { parseJalaliDate } from './lib/jalali';
 
@@ -1096,9 +1096,8 @@ app.post('/admin/announcements/:id/delete', async (c) => {
 app.get('/admin/media', async (c) => {
   const settings = await getSettings(c.env);
   const objects: { key: string; size: number; uploaded?: string }[] = [];
-  let r2Ready = false;
+  const backend = mediaBackend(c.env);
   if (c.env.MEDIA) {
-    r2Ready = true;
     try {
       const list = await c.env.MEDIA.list({ limit: 100 });
       for (const obj of list.objects) {
@@ -1109,7 +1108,7 @@ app.get('/admin/media', async (c) => {
         });
       }
     } catch {
-      r2Ready = false;
+      /* فهرست در دسترس نیست؛ آپلود همچنان کار می‌کند */
     }
   }
   return c.html(
@@ -1119,7 +1118,7 @@ app.get('/admin/media', async (c) => {
       objects,
       uploadedKey: c.req.query('uploaded'),
       error: c.req.query('error'),
-      r2Ready,
+      backend,
     }).value,
   );
 });
@@ -1127,7 +1126,6 @@ app.get('/admin/media', async (c) => {
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 app.post('/admin/media', async (c) => {
-  if (!c.env.MEDIA) return c.redirect('/admin/media?error=' + encodeURIComponent('اتصال R2 تنظیم نشده است.'));
   const body = await c.req.parseBody();
   const file = body['file'];
   if (!(file instanceof File) || !file.size) {
@@ -1137,12 +1135,12 @@ app.post('/admin/media', async (c) => {
     return c.redirect('/admin/media?error=' + encodeURIComponent('حجم فایل بیش از ۱۰ مگابایت است.'));
   }
   const prefix = formStr(body, 'prefix', 'uploads').replace(/[^a-zA-Z0-9_\-/]/g, '') || 'uploads';
-  const name = (file.name || 'file').replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80);
-  const key = `${prefix.replace(/^\/+|\/+$/g, '')}/${Date.now()}-${name}`;
-  await c.env.MEDIA.put(key, file.stream(), {
-    httpMetadata: { contentType: file.type || 'application/octet-stream' },
-  });
-  return c.redirect('/admin/media?uploaded=' + encodeURIComponent(key));
+  try {
+    const stored = await storeUpload(c.env, file, prefix, MAX_UPLOAD_BYTES);
+    return c.redirect('/admin/media?uploaded=' + encodeURIComponent(stored.key));
+  } catch (err) {
+    return c.redirect('/admin/media?error=' + encodeURIComponent((err as Error).message));
+  }
 });
 
 app.post('/admin/media/delete', async (c) => {

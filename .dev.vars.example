@@ -2,6 +2,11 @@
 # کد لازم برای ساخت نخستین حساب مدیر در /setup
 SETUP_TOKEN=local-dev-setup-token
 
+# اختیاری: فضای ذخیره‌سازی فایل بدون کارت بانکی (Supabase Storage — رایگان ۱ گیگ)
+# SUPABASE_URL=https://xxxxxxxx.supabase.co
+# SUPABASE_KEY=<service_role key>
+# SUPABASE_BUCKET=adab-media
+
 # اختیاری: کلید دستیار هوشمند سایت («ادب‌یار») و تصحیح خودکار آزمون
 # در محیط واقعی از Secrets تنظیم کنید (Sites → Secrets).
 # OPENAI_API_KEY=
