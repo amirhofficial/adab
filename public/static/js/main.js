@@ -396,7 +396,7 @@
         });
         typing.remove();
         if (res.status === 503) {
-          addMsg('note', 'دستیار هوشمند هنوز فعال نشده است. مدیر سایت باید کلید OPENAI_API_KEY را در بخش Secrets تنظیم کند.');
+          addMsg('note', 'دستیار هوشمند هنوز فعال نشده است. مدیر سایت باید کلید هوش مصنوعی را با دستور «npx wrangler secret put OPENAI_API_KEY» ذخیره کند.');
           setStatus('غیرفعال');
           return;
         }

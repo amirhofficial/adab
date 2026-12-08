@@ -118,7 +118,11 @@ export function registerAssistant(app: Hono<any>): void {
     }
     if (!aiAvailable(c.env)) {
       return c.json(
-        { error: 'ai_off', message: 'دستیار هوشمند هنوز فعال نشده است. کلید OPENAI_API_KEY را در بخش Secrets تنظیم کنید.' },
+        {
+          error: 'ai_off',
+          message:
+            'دستیار هوشمند هنوز فعال نشده است. مدیر سایت باید یک کلید هوش مصنوعی را با دستور «npx wrangler secret put OPENAI_API_KEY» ذخیره کند.',
+        },
         503,
       );
     }

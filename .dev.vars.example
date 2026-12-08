@@ -8,6 +8,13 @@ SETUP_TOKEN=local-dev-setup-token
 # SUPABASE_BUCKET=adab-media
 
 # اختیاری: کلید دستیار هوشمند سایت («ادب‌یار») و تصحیح خودکار آزمون
+# OPENAI_API_KEY=sk-...
+# برای سرویس رایگان بدون کارت (Groq):
+# OPENAI_BASE_URL=https://api.groq.com/openai/v1
+# OPENAI_MODEL=llama-3.3-70b-versatile
+# برای Google Gemini:
+# OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+# OPENAI_MODEL=gemini-2.5-flash
 # در محیط واقعی از Secrets تنظیم کنید (Sites → Secrets).
 # OPENAI_API_KEY=
 # OPENAI_MODEL=gpt-4o-mini
