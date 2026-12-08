@@ -13,10 +13,13 @@ export interface Env {
   SUPABASE_URL?: string;
   SUPABASE_KEY?: string;
   SUPABASE_BUCKET?: string;
-  /** اختیاری: برای دستیار هوشمند تصحیح و راهنمایی (Sites → Secrets) */
+  /** اختیاری: دستیار هوشمند با هر سرویس سازگار با OpenAI (Gemini، Groq، OpenAI) */
   OPENAI_API_KEY?: string;
   OPENAI_BASE_URL?: string;
   OPENAI_MODEL?: string;
+  /** اختیاری: Workers AI خود کلودفلر — رایگان، بدون کلید و بدون کارت */
+  AI?: Ai;
+  WORKERS_AI_MODEL?: string;
 }
 
 export interface UserRow {

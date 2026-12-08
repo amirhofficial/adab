@@ -61,7 +61,7 @@ function providerConfig(env: Env): { base: string; model: string; key: string } 
 }
 
 export function aiAvailable(env: Env): boolean {
-  return !!providerConfig(env).key;
+  return !!providerConfig(env).key || !!env.AI;
 }
 
 export async function suggestGrade(
@@ -164,13 +164,54 @@ export interface AssistantResult {
   detail?: string;
 }
 
+/**
+ * پاسخ با Workers AI خود کلودفلر: نیاز به کلید بیرونی ندارد، رایگان است و
+ * درخواست هیچ‌وقت از شبکهٔ کلودفلر بیرون نمی‌رود (پس فیلتر و تحریم سرویس‌های
+ * دیگر روی آن اثر ندارد).
+ */
+async function workersAiReply(
+  env: Env,
+  messages: ChatTurn[],
+  context: string,
+): Promise<AssistantResult> {
+  if (!env.AI) return { reply: '', mode: 'off', detail: 'Workers AI متصل نیست.' };
+  const model = (env.WORKERS_AI_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast').trim();
+  try {
+    const out = (await env.AI.run(model as never, {
+      messages: [
+        { role: 'system', content: ASSISTANT_SYSTEM },
+        { role: 'system', content: `متن مرجع (اطلاعات واقعی سایت):\n${context.slice(0, 5000)}` },
+        ...messages,
+      ],
+      max_tokens: 700,
+      temperature: 0.4,
+    })) as { response?: string; choices?: { message?: { content?: string } }[] };
+    const reply = (out?.response || out?.choices?.[0]?.message?.content || '').trim().slice(0, 2000);
+    if (!reply) return { reply: '', mode: 'off', detail: `پاسخ خالی از Workers AI (${model}).` };
+    return { reply, mode: 'ai' };
+  } catch (err) {
+    return {
+      reply: '',
+      mode: 'off',
+      detail: `خطای Workers AI (${model}): ${(err as Error).message}`.slice(0, 300),
+    };
+  }
+}
+
 export async function assistantReply(
   env: Env,
   messages: ChatTurn[],
   context: string,
 ): Promise<AssistantResult> {
   const cfg = providerConfig(env);
-  if (!cfg.key) return { reply: '', mode: 'off', detail: 'کلید هوش مصنوعی تنظیم نشده است.' };
+  if (!cfg.key) {
+    if (env.AI) return workersAiReply(env, messages, context);
+    return {
+      reply: '',
+      mode: 'off',
+      detail: 'نه کلید هوش مصنوعی تنظیم شده و نه Workers AI وصل است.',
+    };
+  }
   try {
     const res = await fetch(`${cfg.base}/chat/completions`, {
       method: 'POST',
