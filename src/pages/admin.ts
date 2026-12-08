@@ -43,6 +43,7 @@ const NAV: { href: string; label: string; key: string; group?: string; icon?: st
   { href: '/admin/principals', label: 'مدیران مدرسه', key: 'principals', group: 'مدرسه', icon: '🎓' },
   { href: '/admin/contests', label: 'مسابقات', key: 'contests', group: 'مدرسه', icon: '🥇' },
   { href: '/admin/exams', label: 'آزمون‌ها', key: 'exams', group: 'مدرسه', icon: '🧪' },
+  { href: '/admin/push', label: 'اعلان‌ها', key: 'push', group: 'ارتباطات', icon: '🔔' },
   { href: '/admin/messages', label: 'پیام‌های تماس', key: 'messages', group: 'ارتباطات', icon: '✉️' },
   { href: '/admin/settings', label: 'تنظیمات مدرسه', key: 'settings', group: 'سامانه', icon: '⚙️' },
 ];

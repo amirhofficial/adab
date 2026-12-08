@@ -219,35 +219,81 @@
     } catch (e) { /* نادیده */ }
   })();
 
-  /* ---------- اعلان‌های مرورگر ---------- */
+  /* ---------- اعلان‌های مرورگر (Web Push؛ حتی وقتی سایت بسته است) ---------- */
   (() => {
-    const btn = $('[data-notify-toggle]');
-    if (!btn) return;
+    const btns = $$('[data-notify-toggle]');
+    if (!btns.length) return;
     if (!('Notification' in window) || !('serviceWorker' in navigator)) return;
     const KEY = 'adab.notify';
     const SINCE = 'adab.notify.since';
+    const canPush = 'PushManager' in window;
     const enabled = () => localStorage.getItem(KEY) === '1' && Notification.permission === 'granted';
 
-    btn.hidden = false;
-    const paint = () => {
-      btn.setAttribute('aria-pressed', String(enabled()));
-      btn.title = enabled() ? 'اعلان‌های سایت روشن است — برای خاموش‌کردن بزنید' : 'روشن‌کردن اعلان‌های سایت';
-    };
+    const paint = () => btns.forEach((b) => {
+      b.hidden = false;
+      b.setAttribute('aria-pressed', String(enabled()));
+      b.textContent = enabled() ? '🔔 اعلان‌ها روشن است' : '🔔 روشن‌کردن اعلان‌ها';
+      b.title = enabled() ? 'برای خاموش‌کردن بزنید' : 'اعلان خبر و اطلاعیه، حتی وقتی سایت بسته است';
+    });
 
     let registration = null;
-    navigator.serviceWorker.register('/sw.js').then(reg => { registration = reg; }).catch(() => {});
+    const ready = navigator.serviceWorker.register('/sw.js')
+      .then((sw) => { registration = sw; return sw; })
+      .catch(() => null);
+    const swReady = async () => registration || (await ready) || (await navigator.serviceWorker.ready);
 
-    const check = async () => {
+    const keyBytes = (key) => {
+      const pad = '='.repeat((4 - (key.length % 4)) % 4);
+      const raw = atob((key + pad).replace(/-/g, '+').replace(/_/g, '/'));
+      const out = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i += 1) out[i] = raw.charCodeAt(i);
+      return out;
+    };
+
+    /* ثبت این دستگاه در سرور تا اعلان‌ها از طرف سرور برسد. */
+    const subscribe = async () => {
+      const res = await fetch('/api/push/key', { headers: { Accept: 'application/json' } });
+      const data = await res.json().catch(() => ({}));
+      if (!data || !data.key) return false;
+      const sw = await swReady();
+      if (!sw || !sw.pushManager) return false;
+      let sub = await sw.pushManager.getSubscription();
+      if (!sub) sub = await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(data.key) });
+      await fetch('/api/push/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sub.toJSON()),
+      });
+      return true;
+    };
+
+    const unsubscribe = async () => {
+      try {
+        const sw = await swReady();
+        const sub = sw && sw.pushManager ? await sw.pushManager.getSubscription() : null;
+        if (!sub) return;
+        await fetch('/api/push/unsubscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint: sub.endpoint }),
+        });
+        await sub.unsubscribe();
+      } catch (e) { /* نادیده */ }
+    };
+
+    /* پشتیبان برای مرورگرهای قدیمی: فقط تا وقتی تب باز است. */
+    const poll = async () => {
       if (!enabled()) return;
+      const sw = registration || (await ready);
+      if (!sw) return;
       try {
         const since = localStorage.getItem(SINCE) || '';
-        const res = await fetch(`/api/notify/feed?since=${encodeURIComponent(since)}`, { headers: { Accept: 'application/json' } });
+        const res = await fetch('/api/notify/feed?since=' + encodeURIComponent(since), { headers: { Accept: 'application/json' } });
         if (!res.ok) return;
         const data = await res.json();
-        const reg = registration || await navigator.serviceWorker.ready;
-        (data.items || []).forEach(item => {
+        (data.items || []).forEach((item) => {
           if (!item || !item.title) return;
-          reg.showNotification(`${item.kind || 'خبر'}: ${item.title}`.slice(0, 120), {
+          sw.showNotification((item.kind || 'خبر') + ': ' + item.title.slice(0, 100), {
             body: 'برای دیدن متن کامل کلیک کنید.',
             icon: '/static/icons/icon.svg',
             badge: '/static/icons/icon.svg',
@@ -259,25 +305,35 @@
       } catch (e) { /* شبکه در دسترس نیست */ }
     };
 
-    btn.addEventListener('click', async () => {
+    btns.forEach((btn) => btn.addEventListener('click', async () => {
       if (enabled()) {
         localStorage.setItem(KEY, '0');
+        await unsubscribe();
         paint();
         return;
       }
       try {
         const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
         if (permission !== 'granted') return;
-        localStorage.setItem(KEY, '1');
         localStorage.setItem(SINCE, new Date().toISOString());
+        if (canPush) {
+          const ok = await subscribe();
+          if (!ok) { paint(); return; }
+        }
+        localStorage.setItem(KEY, '1');
         paint();
-        check();
-      } catch (e) { /* رد شد */ }
-    });
+        if (!canPush) poll();
+      } catch (e) { /* کاربر رد کرد */ }
+    }));
 
     paint();
-    check();
-    setInterval(check, 5 * 60 * 1000);
+    if (enabled()) {
+      ready.then(() => {
+        if (canPush) subscribe().catch(() => {});
+        else poll();
+      });
+    }
+    if (!canPush) setInterval(poll, 5 * 60 * 1000);
   })();
 
   /* ---------- گالری آلبومی و نمایش تمام‌صفحه ---------- */

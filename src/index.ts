@@ -14,6 +14,8 @@ import type {
   SettingsRow,
 } from './types';
 import { getSettings } from './lib/db';
+import { broadcastPush, type PushContent } from './lib/push';
+import { registerPush } from './routes/push';
 import {
   createSession,
   destroySession,
@@ -240,6 +242,26 @@ async function searchAll(env: Env, rawQuery: string): Promise<SearchResult[]> {
   return results.slice(0, 30);
 }
 
+/** اعلان را بی‌آنکه پاسخ صفحه را کند کند، به گوشی کاربران می‌فرستد. */
+function notifyPush(
+  c: any,
+  content: PushContent,
+  audience: 'all' | 'students' | 'staff' | 'classroom' = 'all',
+  classroomId?: number,
+): void {
+  try {
+    const origin = new URL(c.req.url).origin;
+    const job = broadcastPush(c.env, origin, content, audience, classroomId);
+    try {
+      c.executionCtx.waitUntil(job);
+    } catch {
+      /* در تست محلی executionCtx وجود ندارد */
+    }
+  } catch (err) {
+    console.error('push notify failed', err instanceof Error ? err.message : err);
+  }
+}
+
 /* -------------------------------------------------------------- میدل‌ور --- */
 
 // بررسی منشأ درخواست‌های تغییردهنده (به‌جای CSRF توکن)
@@ -316,6 +338,7 @@ app.use('/admin/*', adminGuard);
 registerPortal(app);
 registerAdminExtra(app);
 registerAssistant(app);
+registerPush(app);
 /* ---------------------------------------------------------------- صفحات --- */
 
 app.get('/', async (c) => {
@@ -818,6 +841,14 @@ app.post('/admin/news', async (c) => {
       formBool(body, 'is_placeholder') ? 1 : 0,
     )
     .run();
+  if (formBool(body, 'is_published') && !formBool(body, 'is_placeholder')) {
+    notifyPush(c, {
+      title: 'خبر تازه: ' + title,
+      body: formStr(body, 'summary'),
+      url: '/news/',
+      tag: 'news',
+    });
+  }
   return c.redirect('/admin/news');
 });
 
@@ -1053,6 +1084,19 @@ app.post('/admin/announcements', async (c) => {
       formBool(body, 'is_published') ? 1 : 0,
     )
     .run();
+  if (formBool(body, 'is_published')) {
+    notifyPush(
+      c,
+      {
+        title: 'اطلاعیه: ' + formStr(body, 'title'),
+        body: formStr(body, 'content').slice(0, 140),
+        url: '/panel/',
+        tag: 'announcement',
+      },
+      classroom ? 'classroom' : 'all',
+      classroom ? Number(classroom) : undefined,
+    );
+  }
   return c.redirect('/admin/announcements');
 });
 
