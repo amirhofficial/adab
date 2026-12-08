@@ -80,90 +80,364 @@
 
   /* ---------- جستجو ---------- */
   const search = $('#search');
-  if (!search) return;
-  const input = $('#searchInput');
-  const clearBtn = $('#searchClear');
-  const form = $('#searchForm');
-  const suggest = $('#searchSuggest');
-  const results = $('#searchResults');
-  const states = { loading: $('#stLoading'), empty: $('#stEmpty'), error: $('#stError') };
-  const endpoint = document.body.dataset.searchEndpoint;
-  let lastFocus = null, timer = null, controller = null;
+  if (search) {
+    const input = $('#searchInput');
+    const clearBtn = $('#searchClear');
+    const form = $('#searchForm');
+    const suggest = $('#searchSuggest');
+    const results = $('#searchResults');
+    const states = { loading: $('#stLoading'), empty: $('#stEmpty'), error: $('#stError') };
+    const endpoint = document.body.dataset.searchEndpoint;
+    let lastFocus = null, timer = null, controller = null;
 
-  const showState = name => {
-    Object.entries(states).forEach(([k, el]) => el.classList.toggle('is-visible', k === name));
-    suggest.hidden = name !== 'idle';
-    results.replaceChildren();
-  };
-  const openSearch = () => {
-    lastFocus = document.activeElement;
-    setMenu(false);
-    search.classList.add('is-open');
-    search.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('is-locked');
-    setTimeout(() => input.focus(), 60);
-  };
-  const closeSearch = () => {
-    search.classList.remove('is-open');
-    search.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('is-locked');
-    controller?.abort();
-    lastFocus?.focus();
-  };
-  const renderResults = items => {
-    results.replaceChildren(...items.map(it => {
-      const a = document.createElement('a');
-      a.className = 'result'; a.href = it.url || '#';
-      const t = document.createElement('span'); t.className = 'result__type'; t.textContent = it.type || '';
-      const h = document.createElement('span'); h.className = 'result__title'; h.textContent = it.title || '';
-      const s = document.createElement('span'); s.className = 'result__summary'; s.textContent = it.summary || '';
-      a.append(t, h, s); return a;
-    }));
-    suggest.hidden = true;
-    Object.values(states).forEach(el => el.classList.remove('is-visible'));
-  };
-  // خروجی مورد انتظار از Django: { "results": [ { "title", "url", "type", "summary" } ] }
-  const runSearch = async q => {
-    if (!q) { showState('idle'); return; }
-    if (!endpoint) { $('#stErrorText').textContent = 'سرویس جستجو هنوز به سایت متصل نشده است.'; showState('error'); return; }
-    controller?.abort(); controller = new AbortController();
-    showState('loading');
+    const showState = name => {
+      Object.entries(states).forEach(([k, el]) => el.classList.toggle('is-visible', k === name));
+      suggest.hidden = name !== 'idle';
+      results.replaceChildren();
+    };
+    const openSearch = () => {
+      lastFocus = document.activeElement;
+      setMenu(false);
+      search.classList.add('is-open');
+      search.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('is-locked');
+      setTimeout(() => input.focus(), 60);
+    };
+    const closeSearch = () => {
+      search.classList.remove('is-open');
+      search.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('is-locked');
+      controller?.abort();
+      lastFocus?.focus();
+    };
+    const renderResults = items => {
+      results.replaceChildren(...items.map(it => {
+        const a = document.createElement('a');
+        a.className = 'result'; a.href = it.url || '#';
+        const t = document.createElement('span'); t.className = 'result__type'; t.textContent = it.type || '';
+        const h = document.createElement('span'); h.className = 'result__title'; h.textContent = it.title || '';
+        const s = document.createElement('span'); s.className = 'result__summary'; s.textContent = it.summary || '';
+        a.append(t, h, s); return a;
+      }));
+      suggest.hidden = true;
+      Object.values(states).forEach(el => el.classList.remove('is-visible'));
+    };
+    // خروجی مورد انتظار: { "results": [ { "title", "url", "type", "summary" } ] }
+    const runSearch = async q => {
+      if (!q) { showState('idle'); return; }
+      if (!endpoint) { $('#stErrorText').textContent = 'سرویس جستجو هنوز به سایت متصل نشده است.'; showState('error'); return; }
+      controller?.abort(); controller = new AbortController();
+      showState('loading');
+      try {
+        const res = await fetch(`${endpoint}?q=${encodeURIComponent(q)}`, { signal: controller.signal, headers: { Accept: 'application/json' } });
+        if (!res.ok) throw new Error('bad status');
+        const data = await res.json();
+        const items = Array.isArray(data.results) ? data.results : [];
+        items.length ? renderResults(items) : showState('empty');
+      } catch (err) {
+        if (err.name !== 'AbortError') { $('#stErrorText').textContent = 'خطایی رخ داد. لطفاً دوباره تلاش کنید.'; showState('error'); }
+      }
+    };
+    const onInput = () => {
+      clearBtn.classList.toggle('is-visible', input.value.length > 0);
+      clearTimeout(timer);
+      timer = setTimeout(() => runSearch(input.value.trim()), 300);
+    };
+
+    $$('[data-search-open]').forEach(b => b.addEventListener('click', openSearch));
+    $('#searchClose').addEventListener('click', closeSearch);
+    search.addEventListener('click', e => { if (e.target === search) closeSearch(); });
+    input.addEventListener('input', onInput);
+    form.addEventListener('submit', e => { e.preventDefault(); clearTimeout(timer); runSearch(input.value.trim()); });
+    clearBtn.addEventListener('click', () => { input.value = ''; onInput(); input.focus(); });
+    $$('[data-suggest]').forEach(c => c.addEventListener('click', () => { input.value = c.dataset.suggest; onInput(); input.focus(); }));
+    showState('idle');
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (search.classList.contains('is-open')) { closeSearch(); return; }
+        if (sheet?.classList.contains('is-open')) { setMenu(false); return; }
+      }
+      if (e.key === 'Tab' && search.classList.contains('is-open')) {
+        const f = $$('button, input, a[href]', search).filter(el => !el.hidden && el.offsetParent !== null);
+        if (!f.length) return;
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+  }
+
+  /* ---------- ورودی تاریخ شمسی (سال/ماه/روز + ساعت) ---------- */
+  const jdateBoxes = $$('[data-jdate]');
+  if (jdateBoxes.length) {
+    jdateBoxes.forEach(box => {
+      const hidden = box.querySelector('input[type="hidden"]');
+      const y = box.querySelector('.jdate__y');
+      const m = box.querySelector('.jdate__m');
+      const d = box.querySelector('.jdate__d');
+      const h = box.querySelector('.jdate__h');
+      const mi = box.querySelector('.jdate__i');
+      const withTime = box.hasAttribute('data-time');
+      if (!hidden || !y || !m || !d) return;
+      const sync = () => {
+        const date = [y.value.trim(), m.value, d.value.trim()].filter(Boolean).join('/');
+        if (!date) { hidden.value = ''; return; }
+        hidden.value = withTime && h && h.value.trim()
+          ? `${date} ${h.value.trim()}:${(mi && mi.value.trim()) || '00'}`
+          : date;
+      };
+      box.addEventListener('input', sync);
+      box.addEventListener('change', sync);
+      const todayBtn = box.querySelector('[data-jdate-today]');
+      if (todayBtn) {
+        todayBtn.addEventListener('click', () => {
+          try {
+            const parts = new Intl.DateTimeFormat('en-u-ca-persian', { year: 'numeric', month: 'numeric', day: 'numeric' })
+              .formatToParts(new Date());
+            const get = type => (parts.find(p => p.type === type) || {}).value || '';
+            y.value = get('year');
+            m.value = String(Number(get('month')));
+            d.value = get('day');
+            if (withTime && h && !h.value.trim()) { h.value = '08'; if (mi && !mi.value.trim()) mi.value = '00'; }
+            sync();
+          } catch (e) { /* مرورگرهای قدیمی */ }
+        });
+      }
+      sync();
+    });
+  }
+
+  /* ---------- آمار بازدید (بدون کوکی، بسیار سبک) ---------- */
+  (() => {
+    if (!navigator.sendBeacon) return;
+    const path = location.pathname;
+    if (/^\/(admin|panel|teacher|media|api)/.test(path)) return;
     try {
-      const res = await fetch(`${endpoint}?q=${encodeURIComponent(q)}`, { signal: controller.signal, headers: { Accept: 'application/json' } });
-      if (!res.ok) throw new Error('bad status');
-      const data = await res.json();
-      const items = Array.isArray(data.results) ? data.results : [];
-      items.length ? renderResults(items) : showState('empty');
-    } catch (err) {
-      if (err.name !== 'AbortError') { $('#stErrorText').textContent = 'خطایی رخ داد. لطفاً دوباره تلاش کنید.'; showState('error'); }
-    }
-  };
-  const onInput = () => {
-    clearBtn.classList.toggle('is-visible', input.value.length > 0);
-    clearTimeout(timer);
-    timer = setTimeout(() => runSearch(input.value.trim()), 300);
-  };
+      const body = new Blob([JSON.stringify({ path, ref: document.referrer || '' })], { type: 'application/json' });
+      navigator.sendBeacon('/api/pv', body);
+    } catch (e) { /* نادیده */ }
+  })();
 
-  $$('[data-search-open]').forEach(b => b.addEventListener('click', openSearch));
-  $('#searchClose').addEventListener('click', closeSearch);
-  search.addEventListener('click', e => { if (e.target === search) closeSearch(); });
-  input.addEventListener('input', onInput);
-  form.addEventListener('submit', e => { e.preventDefault(); clearTimeout(timer); runSearch(input.value.trim()); });
-  clearBtn.addEventListener('click', () => { input.value = ''; onInput(); input.focus(); });
-  $$('[data-suggest]').forEach(c => c.addEventListener('click', () => { input.value = c.dataset.suggest; onInput(); input.focus(); }));
-  showState('idle');
+  /* ---------- اعلان‌های مرورگر ---------- */
+  (() => {
+    const btn = $('[data-notify-toggle]');
+    if (!btn) return;
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) return;
+    const KEY = 'adab.notify';
+    const SINCE = 'adab.notify.since';
+    const enabled = () => localStorage.getItem(KEY) === '1' && Notification.permission === 'granted';
 
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      if (search.classList.contains('is-open')) { closeSearch(); return; }
-      if (sheet?.classList.contains('is-open')) { setMenu(false); return; }
-    }
-    if (e.key === 'Tab' && search.classList.contains('is-open')) {
-      const f = $$('button, input, a[href]', search).filter(el => !el.hidden && el.offsetParent !== null);
-      if (!f.length) return;
-      const first = f[0], last = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-    }
-  });
+    btn.hidden = false;
+    const paint = () => {
+      btn.setAttribute('aria-pressed', String(enabled()));
+      btn.title = enabled() ? 'اعلان‌های سایت روشن است — برای خاموش‌کردن بزنید' : 'روشن‌کردن اعلان‌های سایت';
+    };
+
+    let registration = null;
+    navigator.serviceWorker.register('/sw.js').then(reg => { registration = reg; }).catch(() => {});
+
+    const check = async () => {
+      if (!enabled()) return;
+      try {
+        const since = localStorage.getItem(SINCE) || '';
+        const res = await fetch(`/api/notify/feed?since=${encodeURIComponent(since)}`, { headers: { Accept: 'application/json' } });
+        if (!res.ok) return;
+        const data = await res.json();
+        const reg = registration || await navigator.serviceWorker.ready;
+        (data.items || []).forEach(item => {
+          if (!item || !item.title) return;
+          reg.showNotification(`${item.kind || 'خبر'}: ${item.title}`.slice(0, 120), {
+            body: 'برای دیدن متن کامل کلیک کنید.',
+            icon: '/static/icons/icon.svg',
+            badge: '/static/icons/icon.svg',
+            tag: 'adab-' + item.id,
+            data: { url: item.url || '/' },
+          }).catch(() => {});
+        });
+        localStorage.setItem(SINCE, data.serverTime || new Date().toISOString());
+      } catch (e) { /* شبکه در دسترس نیست */ }
+    };
+
+    btn.addEventListener('click', async () => {
+      if (enabled()) {
+        localStorage.setItem(KEY, '0');
+        paint();
+        return;
+      }
+      try {
+        const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+        if (permission !== 'granted') return;
+        localStorage.setItem(KEY, '1');
+        localStorage.setItem(SINCE, new Date().toISOString());
+        paint();
+        check();
+      } catch (e) { /* رد شد */ }
+    });
+
+    paint();
+    check();
+    setInterval(check, 5 * 60 * 1000);
+  })();
+
+  /* ---------- گالری آلبومی و نمایش تمام‌صفحه ---------- */
+  (() => {
+    const box = $('[data-albums]');
+    if (!box) return;
+    const chips = $$('[data-album-filter]', box);
+    const blocks = $$('.album-block[data-album]', document);
+    chips.forEach(chip => chip.addEventListener('click', () => {
+      const key = chip.dataset.albumFilter;
+      chips.forEach(c => {
+        const active = c === chip;
+        c.classList.toggle('is-active', active);
+        c.setAttribute('aria-selected', String(active));
+      });
+      blocks.forEach(block => {
+        const show = key === 'all' || block.dataset.album === key;
+        block.hidden = !show;
+      });
+    }));
+
+    const lightbox = $('#lightbox');
+    if (!lightbox) return;
+    const img = $('#lightboxImg');
+    const cap = $('#lightboxCap');
+    let items = [], index = 0, opener = null;
+
+    const visibleItems = () => $$('[data-lightbox]').filter(a => !a.closest('.album-block[hidden]'));
+    const show = i => {
+      if (!items.length) return;
+      index = (i + items.length) % items.length;
+      const el = items[index];
+      img.src = el.dataset.src || el.getAttribute('href');
+      img.alt = el.dataset.caption || '';
+      cap.textContent = el.dataset.caption || '';
+      lightbox.classList.add('is-open');
+      lightbox.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('is-locked-lightbox');
+    };
+    const close = () => {
+      lightbox.classList.remove('is-open');
+      lightbox.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('is-locked-lightbox');
+      img.removeAttribute('src');
+      opener?.focus();
+      opener = null;
+    };
+
+    $$('[data-lightbox]').forEach(a => a.addEventListener('click', e => {
+      e.preventDefault();
+      items = visibleItems();
+      index = items.indexOf(a);
+      opener = a;
+      show(index < 0 ? 0 : index);
+    }));
+    $('[data-lb-close]', lightbox)?.addEventListener('click', close);
+    $('[data-lb-prev]', lightbox)?.addEventListener('click', () => show(index - 1));
+    $('[data-lb-next]', lightbox)?.addEventListener('click', () => show(index + 1));
+    lightbox.addEventListener('click', e => { if (e.target === lightbox) close(); });
+    document.addEventListener('keydown', e => {
+      if (!lightbox.classList.contains('is-open')) return;
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowRight') show(index - 1);
+      else if (e.key === 'ArrowLeft') show(index + 1);
+    });
+  })();
+
+  /* ---------- دستیار هوشمند (ادب‌یار) ---------- */
+  (() => {
+    const root = $('[data-assist]');
+    if (!root) return;
+    const endpoint = root.dataset.endpoint || '/api/assistant';
+    const fab = $('[data-assist-toggle]', root);
+    const panel = $('#assistPanel');
+    const log = $('[data-assist-log]', root);
+    const form = $('[data-assist-form]', root);
+    const input = $('[data-assist-input]', root);
+    const status = $('[data-assist-status]', root);
+    if (!fab || !panel || !log || !form || !input) return;
+
+    const history = [];
+    let open = false, busy = false, checked = false;
+
+    const setOpen = value => {
+      open = value;
+      panel.classList.toggle('is-open', value);
+      panel.setAttribute('aria-hidden', String(!value));
+      fab.setAttribute('aria-expanded', String(value));
+      if (value) setTimeout(() => input.focus(), 80);
+    };
+    const addMsg = (role, text) => {
+      const el = document.createElement('div');
+      el.className = 'assist__msg assist__msg--' + role;
+      el.textContent = text;
+      log.append(el);
+      log.scrollTop = log.scrollHeight;
+      return el;
+    };
+    const setStatus = text => { if (status) status.textContent = text; };
+
+    const send = async text => {
+      const question = (text || '').trim().slice(0, 600);
+      if (!question || busy) return;
+      busy = true;
+      input.value = '';
+      addMsg('user', question);
+      history.push({ role: 'user', content: question });
+      const typing = addMsg('bot typing', 'در حال نوشتن');
+      setStatus('در حال پاسخ…');
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ messages: history.slice(-8) }),
+        });
+        typing.remove();
+        if (res.status === 503) {
+          addMsg('note', 'دستیار هوشمند هنوز فعال نشده است. مدیر سایت باید کلید OPENAI_API_KEY را در بخش Secrets تنظیم کند.');
+          setStatus('غیرفعال');
+          return;
+        }
+        if (res.status === 429) {
+          addMsg('bot', 'تعداد پیام‌ها زیاد شد؛ چند دقیقهٔ دیگر دوباره تلاش کن.');
+          setStatus('کمی صبر کنید');
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok || !data.reply) {
+          addMsg('bot', 'الان نتوانستم پاسخ بدهم. لطفاً دوباره تلاش کن.');
+          setStatus('خطا');
+          return;
+        }
+        addMsg('bot', data.reply);
+        history.push({ role: 'assistant', content: data.reply });
+        setStatus('آماده');
+      } catch (e) {
+        typing.remove();
+        addMsg('bot', 'اتصال برقرار نشد؛ اینترنت را بررسی کن و دوباره بپرس.');
+        setStatus('خطای شبکه');
+      } finally {
+        busy = false;
+      }
+    };
+
+    fab.addEventListener('click', () => {
+      setOpen(!open);
+      if (!checked) {
+        checked = true;
+        fetch(endpoint, { headers: { Accept: 'application/json' } })
+          .then(r => r.ok ? r.json() : null)
+          .then(d => { if (d && d.ready === false) setStatus('نیازمند کلید API'); })
+          .catch(() => {});
+      }
+    });
+    $('[data-assist-close]', root)?.addEventListener('click', () => setOpen(false));
+    form.addEventListener('submit', e => { e.preventDefault(); send(input.value); });
+    $$('[data-assist-q]', root).forEach(chip => chip.addEventListener('click', () => send(chip.dataset.assistQ)));
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && open) setOpen(false);
+    });
+  })();
 })();

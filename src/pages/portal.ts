@@ -6,6 +6,7 @@
 import { html, each, Html, mediaUrl } from '../lib/html';
 import { layout, pageHero } from '../lib/layout';
 import { faDate, faDateTime, faDigits, faInputDate, faInputDateTime } from '../lib/jalali';
+import { jalaliDateField } from '../lib/dateInput';
 import { formatBytes } from '../lib/media';
 import {
   DIMENSIONS,
@@ -785,10 +786,22 @@ export function teacherExamFormPage(opts: {
         </select><span class="form-hint">در آزمون تشریحی، پاسخ‌ها متنی‌اند و بعد از ارسال در بخش تصحیح نمره می‌گیرند.</span></div>
       <div class="form-grid form-grid--2">
         <div class="field"><label for="duration_minutes">مدت آزمون (دقیقه)</label><input id="duration_minutes" name="duration_minutes" type="number" min="1" max="300" value="${e?.duration_minutes ?? 30}"></div>
-        <div class="field"><label for="starts_at">شروع (شمسی، به وقت تهران)</label><input id="starts_at" name="starts_at" inputmode="numeric" placeholder="۱۴۰۴/۱۰/۱۲ ۰۸:۳۰" value="${faInputDateTime(e?.starts_at || '')}"><span class="form-hint">اگر خالی بماند، آزمون از لحظهٔ انتشار باز است.</span></div>
+        ${jalaliDateField({
+          name: 'starts_at',
+          label: 'شروع آزمون (شمسی، به وقت تهران)',
+          value: e?.starts_at || '',
+          withTime: true,
+          hint: 'اگر خالی بماند، آزمون از لحظهٔ انتشار باز است.',
+        })}
       </div>
       <div class="form-grid form-grid--2">
-        <div class="field"><label for="ends_at">پایان (شمسی، به وقت تهران)</label><input id="ends_at" name="ends_at" inputmode="numeric" placeholder="۱۴۰۴/۱۰/۱۲ ۱۲:۰۰" value="${faInputDateTime(e?.ends_at || '')}"><span class="form-hint">تا این تاریخ و ساعت، دانش‌آموزان می‌توانند آزمون را شروع کنند.</span></div>
+        ${jalaliDateField({
+          name: 'ends_at',
+          label: 'پایان آزمون (شمسی، به وقت تهران)',
+          value: e?.ends_at || '',
+          withTime: true,
+          hint: 'تا این تاریخ و ساعت، دانش‌آموزان می‌توانند آزمون را شروع کنند.',
+        })}
         <div class="field"><label for="status">وضعیت</label><select id="status" name="status">
           <option value="draft"${e?.status === 'draft' ? html` selected` : ''}>پیش‌نویس</option>
           <option value="published"${e?.status === 'published' ? html` selected` : ''}>منتشرشده (برای کلاس)</option>
@@ -966,7 +979,7 @@ export function teacherAttendancePage(opts: {
         <div class="field"><label for="class">کلاس</label><select id="class" name="class">
           ${each(opts.classrooms, (c) => html`<option value="${c.id}"${opts.selected?.id === c.id ? html` selected` : ''}>${c.name}</option>`)}
         </select></div>
-        <div class="field"><label for="date">تاریخ (شمسی)</label><input id="date" name="date" inputmode="numeric" placeholder="۱۴۰۴/۱۰/۱۲" value="${faInputDate(opts.date)}"></div>
+        ${jalaliDateField({ name: 'date', label: 'تاریخ (شمسی)', value: opts.date })}
         <div class="form-actions"><button class="btn btn--dark" type="submit">نمایش فهرست</button></div>
       </form>
     </section>

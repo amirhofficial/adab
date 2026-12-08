@@ -121,3 +121,63 @@ export function localGrade(answer: string, rubric: string, maxPoints: number): G
         : 'پاسخ به نکات کلیدی کلید تصحیح نرسیده است؛ پیشنهاد می‌شود تعریف‌ها و مثال‌های درس را مرور کند.';
   return { points, feedback, mode: 'local' };
 }
+
+/* ------------------------------------------------------- دستیار سایت --- */
+
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+const ASSISTANT_SYSTEM = [
+  'تو «ادب‌یار» هستی، دستیار هوشمند وب‌سایت دبیرستان شهدای ادب.',
+  'فقط دربارهٔ همین مدرسه و موضوع‌های مرتبط با دانش‌آموز و والدین پاسخ بده: اخبار، اطلاعیه‌ها، برنامهٔ هفتگی، رشته‌ها و مسیر آینده، افتخارات، گالری، تماس، ثبت‌نام و استعلام پذیرش، آزمون خودشناسی و راهنمای استفاده از پنل.',
+  'اگر پرسش کاملاً بی‌ربط بود، در یک جملهٔ کوتاه بگو که فقط دربارهٔ مدرسه کمک می‌کنی و یک پیشنهاد مرتبط بده.',
+  'فقط از اطلاعات «متن مرجع» استفاده کن. هیچ عدد، تاریخ، نام، نمره یا شرط ثبت‌نامی از خودت نساز؛ اگر اطلاعات در متن مرجع نبود صادقانه بگو که در سایت نیست و کاربر را به صفحهٔ مرتبط یا تماس با مدرسه راهنمایی کن.',
+  'پاسخ‌ها فارسی، محترمانه، کوتاه و کاربردی باشند (حداکثر حدود ۱۲۰ کلمه). در صورت نیاز از فهرست نقطه‌ای استفاده کن.',
+  'هرگز لینک بیرونی نساز؛ فقط مسیرهای همین سایت را نام ببر.',
+].join('\n');
+
+/**
+ * پاسخ دستیار سایت بر پایهٔ مدل زبانی و متن مرجع مدرسه.
+ * در صورت نبود کلید یا خطای سرویس، mode = 'off' برمی‌گردد تا مسیر API
+ * پیام روشن به کاربر بدهد.
+ */
+export async function assistantReply(
+  env: Env,
+  messages: ChatTurn[],
+  context: string,
+): Promise<{ reply: string; mode: 'ai' | 'off' }> {
+  if (!aiAvailable(env)) return { reply: '', mode: 'off' };
+  try {
+    const base = (env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
+    const res = await fetch(`${base}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${env.OPENAI_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: env.OPENAI_MODEL || 'gpt-4o-mini',
+        temperature: 0.4,
+        max_tokens: 700,
+        messages: [
+          { role: 'system', content: ASSISTANT_SYSTEM },
+          {
+            role: 'system',
+            content: `متن مرجع (اطلاعات واقعی سایت):\n${context.slice(0, 5000)}`,
+          },
+          ...messages,
+        ],
+      }),
+      signal: AbortSignal.timeout(25000),
+    });
+    if (!res.ok) return { reply: '', mode: 'off' };
+    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    const reply = (data.choices?.[0]?.message?.content || '').trim().slice(0, 2000);
+    if (!reply) return { reply: '', mode: 'off' };
+    return { reply, mode: 'ai' };
+  } catch {
+    return { reply: '', mode: 'off' };
+  }
+}

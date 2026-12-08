@@ -2,6 +2,7 @@
 import { html, each, Html, mediaUrl } from '../lib/html';
 import { adminShell } from './admin';
 import { faDate, faDigits } from '../lib/jalali';
+import { jalaliDateField } from '../lib/dateInput';
 import { formatBytes } from '../lib/media';
 import type {
   AdmissionResultRow,
@@ -337,7 +338,7 @@ export function adminContests(opts: {
       <form class="stack" method="post" action="/admin/contests">
         <div class="form-grid form-grid--2">
           <div class="field"><label for="c-title">عنوان مسابقه</label><input id="c-title" name="title" required maxlength="180"></div>
-          <div class="field"><label for="c-deadline">مهلت (شمسی)</label><input id="c-deadline" name="deadline" inputmode="numeric" placeholder="۱۴۰۴/۱۰/۱۲"></div>
+          ${jalaliDateField({ name: 'deadline', label: 'مهلت (شمسی)' })}
         </div>
         <div class="field"><label for="c-description">توضیح</label><textarea id="c-description" name="description" maxlength="2000" style="min-height:3rem"></textarea></div>
         <div class="form-actions"><button class="btn btn--dark" type="submit">افزودن مسابقه</button></div>

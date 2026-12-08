@@ -1,0 +1,21 @@
+{
+  "name": "مدرسه شهدای ادب",
+  "short_name": "شهدای ادب",
+  "description": "وب‌سایت رسمی مدرسه شهدای ادب؛ اخبار، برنامه هفتگی، مسیر آینده و پنل دانش‌آموزی.",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B2A21",
+  "theme_color": "#0B2A21",
+  "icons": [
+    {
+      "src": "/static/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

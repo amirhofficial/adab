@@ -6,7 +6,8 @@
 import { html, each, Html, mediaUrl } from '../lib/html';
 import { layout, mediaImage, pageHero } from '../lib/layout';
 import { roleLabel } from '../lib/auth';
-import { faDate, faDigits, faInputDate } from '../lib/jalali';
+import { faDate, faDigits } from '../lib/jalali';
+import { jalaliDateField } from '../lib/dateInput';
 import type {
   AchievementRow,
   AnnouncementRow,
@@ -90,6 +91,45 @@ ${pageHero(opts.title, opts.description || '', 'پنل مدیریت مدرسه',
 }
 
 /* ------------------------------------------------------------------ داشبورد */
+
+export interface DashboardAnalytics {
+  days: { day: string; n: number }[];
+  top: { path: string; n: number }[];
+  today: number;
+  total: number;
+}
+
+/** کارت آمار بازدید — نمودار سبک ۱۴ روز + صفحه‌های پربازدید. */
+function analyticsCard(a: DashboardAnalytics): Html {
+  const max = Math.max(1, ...a.days.map((d) => d.n));
+  return html`<div class="panel-card stack--sm">
+    <div class="panel-head">
+      <h2>آمار بازدید سایت</h2>
+      <span class="badge">امروز: ${faDigits(a.today)} · کل: ${faDigits(a.total)}</span>
+    </div>
+    ${a.days.length
+      ? html`<div class="vchart" role="img" aria-label="نمودار بازدید ۱۴ روز اخیر">
+          ${each(a.days, (d) => {
+            const pct = Math.max(3, Math.round((d.n / max) * 100));
+            const label = faDate(d.day).split('/').pop() || '';
+            return html`<div class="vchart__col" title="${faDate(d.day)} — ${faDigits(d.n)} بازدید">
+              <span class="vchart__bar" style="height:${pct}%"><b>${faDigits(d.n)}</b></span>
+              <em>${label}</em>
+            </div>`;
+          })}
+        </div>`
+      : html`<p class="muted small">هنوز داده‌ای ثبت نشده است؛ آمار از همین لحظه جمع‌آوری می‌شود.</p>`}
+    ${a.top.length
+      ? html`<details class="vchart-details">
+          <summary>پربازدیدترین صفحه‌های هفته</summary>
+          <ol class="rank-list">
+            ${each(a.top, (t) => html`<li><span class="ltr">${t.path}</span><b>${faDigits(t.n)}</b></li>`)}
+          </ol>
+        </details>`
+      : ''}
+  </div>`;
+}
+
 export function adminDashboard(opts: {
   settings: SettingsRow;
   user: SessionUser;
@@ -103,6 +143,7 @@ export function adminDashboard(opts: {
     users: number;
   };
   latestNews: NewsRow[];
+  analytics: DashboardAnalytics;
 }): Html {
   const c = opts.counts;
   const content = html`
@@ -118,6 +159,7 @@ export function adminDashboard(opts: {
       <div class="kpi"><strong>${faDigits(c.announcements)}</strong><span>اطلاعیه</span></div>
       <div class="kpi"><strong>${faDigits(c.news)}</strong><span>محتوای خبری</span></div>
     </div>
+    ${analyticsCard(opts.analytics)}
     <div class="panel-card stack--sm">
       <h2>آخرین اخبار</h2>
       ${opts.latestNews.length
@@ -185,7 +227,12 @@ export function adminNewsForm(opts: {
         <div class="field"><label for="category">دسته</label><input id="category" name="category" maxlength="50" value="${n?.category || 'اطلاعیه'}" list="news-categories">
           <datalist id="news-categories"><option value="اطلاعیه"><option value="رویداد"><option value="افتخارات"><option value="آموزشی"></datalist>
         </div>
-        <div class="field"><label for="published_at">تاریخ انتشار (شمسی)</label><input id="published_at" name="published_at" inputmode="numeric" placeholder="۱۴۰۴/۱۰/۱۲" value="${n ? faInputDate(n.published_at) : ''}"></div>
+        ${jalaliDateField({
+          name: 'published_at',
+          label: 'تاریخ انتشار (شمسی)',
+          value: n?.published_at || '',
+          hint: 'سال، ماه و روز را جدا وارد کنید یا «امروز» را بزنید.',
+        })}
       </div>
       <div class="field"><label for="summary">خلاصه</label><textarea id="summary" name="summary" maxlength="400" style="min-height:4.5rem">${n?.summary || ''}</textarea></div>
       <div class="field"><label for="body">متن کامل</label><textarea id="body" name="body" maxlength="20000" style="min-height:12rem">${n?.body || ''}</textarea></div>

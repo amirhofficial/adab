@@ -96,6 +96,9 @@ export function layout(opts: LayoutOptions): Html {
       <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-pin"/></svg><span class="${settings?.address ? '' : 'ph-text'}">${settings?.address || '[نشانی مدرسه]'}</span></li>
       <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-mail"/></svg><span class="${settings?.email ? '' : 'ph-text'}">${settings?.email || '[نشانی ایمیل]'}</span></li>`;
 
+  const showBoot = opts.active !== 'admin';
+  const showAssistant = opts.active !== 'admin';
+
   const seoDescription =
     opts.description ||
     'وب‌سایت رسمی مدرسه شهدای ادب؛ محیطی برای یادگیری، رشد و ساختن فردایی بهتر.';
@@ -137,13 +140,64 @@ export function layout(opts: LayoutOptions): Html {
   <meta name="twitter:title" content="${opts.title}">
   <meta name="twitter:description" content="${seoDescription}">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icons/icon.svg">
   <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/features.css">
+  <script>(function(){try{if(sessionStorage.getItem('adab.boot')){document.documentElement.classList.add('no-boot');}}catch(e){}})();</script>
+  <style>
+    .boot{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.9rem;background:radial-gradient(120% 120% at 50% 0%,#12463a 0%,#0B2A21 55%,#071c16 100%);color:#F6E7C1;text-align:center;padding:2rem;animation:bootAutoHide .6s ease 3.6s forwards}
+    .no-boot .boot{display:none}
+    .boot__spark{position:relative;width:6.5rem;height:6.5rem;display:grid;place-items:center}
+    .boot__spark::before,.boot__spark::after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(201,162,39,.55)}
+    .boot__spark::before{inset:0;animation:bootPulse 2.4s ease-out infinite}
+    .boot__spark::after{inset:.85rem;border-style:dashed;animation:bootSpin 9s linear infinite}
+    .boot__spark svg{width:3rem;height:3rem;color:#C9A227;animation:bootFloat 2.6s ease-in-out infinite}
+    .boot__name{font-size:1.25rem;font-weight:800;letter-spacing:.01em;margin:0}
+    .boot__tag{margin:0;font-size:.8125rem;color:rgba(246,231,193,.7)}
+    .boot__bar{width:min(14rem,60vw);height:3px;border-radius:99px;background:rgba(246,231,193,.18);overflow:hidden}
+    .boot__bar i{display:block;height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,#C9A227,#F3D9A4);animation:bootLoad 1.15s ease-in-out infinite}
+    .boot.is-done{opacity:0;visibility:hidden;transition:opacity .45s ease,visibility .45s}
+    @keyframes bootPulse{0%{transform:scale(.75);opacity:0}45%{opacity:.9}100%{transform:scale(1.12);opacity:0}}
+    @keyframes bootSpin{to{transform:rotate(360deg)}}
+    @keyframes bootFloat{0%,100%{transform:translateY(-2px)}50%{transform:translateY(2px)}}
+    @keyframes bootLoad{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}
+    @keyframes bootAutoHide{to{opacity:0;visibility:hidden;pointer-events:none}}
+    @media (prefers-reduced-motion:reduce){.boot__spark::before,.boot__spark::after,.boot__spark svg,.boot__bar i{animation:none}}
+  </style>
   <script type="application/ld+json">${rawHead(jsonLd)}</script>
   ${rawHead(opts.extraHead)}
 </head>
 <body data-search-endpoint="/api/search"${opts.bodyClass ? html` class="${opts.bodyClass}"` : ''}>
 
   ${rawHead(SPRITE)}
+
+  ${showBoot
+    ? html`<div class="boot" id="bootLoader" role="status" aria-live="polite" aria-label="در حال بارگذاری">
+        <div class="boot__spark">
+          <svg aria-hidden="true"><use href="#i-logo"/></svg>
+        </div>
+        <p class="boot__name">${siteName}</p>
+        <p class="boot__tag">${slogan}</p>
+        <div class="boot__bar"><i></i></div>
+      </div>
+      <script>
+        (function () {
+          var b = document.getElementById('bootLoader');
+          if (!b) return;
+          var done = function () {
+            if (b.classList.contains('is-done')) return;
+            b.classList.add('is-done');
+            try { sessionStorage.setItem('adab.boot', '1'); } catch (e) {}
+            setTimeout(function () { b.remove(); }, 700);
+          };
+          if (document.readyState === 'complete') done();
+          else window.addEventListener('load', done);
+          setTimeout(done, 3200);
+        })();
+      </script>`
+    : ''}
 
   <a class="skip-link" href="#main">پرش به محتوای اصلی</a>
 
@@ -165,6 +219,11 @@ export function layout(opts: LayoutOptions): Html {
       </button>
       <button class="icon-btn search-icon-btn" type="button" data-search-open aria-haspopup="dialog" aria-label="جستجو در سایت">
         <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+      </button>
+
+      <button class="icon-btn notify-btn" type="button" data-notify-toggle aria-pressed="false" aria-label="فعال‌سازی اعلان‌های مرورگر" title="اعلان‌های سایت" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+        <span class="notify-btn__dot" aria-hidden="true"></span>
       </button>
 
       <a class="btn btn--primary btn-student" href="${panelUrl}">
@@ -274,6 +333,40 @@ export function layout(opts: LayoutOptions): Html {
       </div>
     </div>
   </div>
+
+  ${showAssistant
+    ? html`<div class="assist" id="assistant" data-assist data-endpoint="/api/assistant">
+        <button class="assist__fab" type="button" data-assist-toggle aria-expanded="false" aria-controls="assistPanel" aria-label="گفت‌وگو با ادب‌یار، دستیار هوشمند مدرسه">
+          <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>
+          <span class="assist__fab-text">ادب‌یار</span>
+        </button>
+        <section class="assist__panel" id="assistPanel" aria-label="دستیار هوشمند مدرسه" aria-hidden="true">
+          <header class="assist__head">
+            <div>
+              <strong>ادب‌یار</strong>
+              <span class="assist__status" data-assist-status>دستیار سایت</span>
+            </div>
+            <button class="icon-btn assist__close" type="button" data-assist-close aria-label="بستن دستیار">
+              <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+          </header>
+          <div class="assist__log" data-assist-log role="log" aria-live="polite">
+            <div class="assist__msg assist__msg--bot">سلام! من <strong>ادب‌یار</strong> هستم، دستیار سایت مدرسه. دربارهٔ اخبار، برنامهٔ هفتگی، رشته‌ها، ثبت‌نام یا پنل بپرس.</div>
+          </div>
+          <div class="assist__chips">
+            <button type="button" data-assist-q="برنامه هفتگی کلاس‌ها را چطور ببینم؟">برنامه هفتگی</button>
+            <button type="button" data-assist-q="شرایط ثبت‌نام و استعلام پذیرش چطور است؟">ثبت‌نام</button>
+            <button type="button" data-assist-q="رشته‌های دبیرستان و مسیر آینده را توضیح بده">رشته‌ها</button>
+          </div>
+          <form class="assist__form" data-assist-form>
+            <input class="assist__input" data-assist-input type="text" placeholder="پرسشت را بنویس…" maxlength="600" autocomplete="off" aria-label="متن پرسش">
+            <button class="assist__send" type="submit" aria-label="ارسال پرسش">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-send"/></svg>
+            </button>
+          </form>
+        </section>
+      </div>`
+    : ''}
 
   <script src="/static/js/main.js" defer></script>
   ${rawHead(opts.extraJs)}

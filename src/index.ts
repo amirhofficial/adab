@@ -61,6 +61,7 @@ import {
 import { searchPage, type SearchResult } from './pages/search';
 import { registerPortal } from './routes/portal';
 import { registerAdminExtra } from './routes/admin-extra';
+import { registerAssistant } from './routes/assistant';
 import { readStoredMedia, storeUpload } from './lib/media';
 import { ensureSchema } from './lib/bootstrap';
 import { parseJalaliDate } from './lib/jalali';
@@ -85,6 +86,52 @@ async function count(db: D1Database, sql: string, ...params: unknown[]): Promise
 async function userCount(env: Env): Promise<number> {
   return count(env.DB, 'SELECT COUNT(*) AS n FROM users');
 }
+
+/**
+ * همان query، اما خطا را می‌بلعد و آرایهٔ خالی برمی‌گرداند.
+ * صفحه‌های عمومی نباید به‌خاطر یک پرس‌وجوی خراب کامل از کار بیفتند.
+ */
+async function safeQuery<T>(db: D1Database, sql: string, ...params: unknown[]): Promise<T[]> {
+  try {
+    return await query<T>(db, sql, ...params);
+  } catch (err) {
+    console.error('query failed:', err instanceof Error ? err.message : err, sql.slice(0, 90));
+    return [];
+  }
+}
+
+interface AnalyticsSnapshot {
+  days: { day: string; n: number }[];
+  top: { path: string; n: number }[];
+  today: number;
+  total: number;
+}
+
+/** خلاصهٔ آمار بازدید ۱۴ روز اخیر برای داشبورد مدیر. */
+async function analyticsSnapshot(env: Env): Promise<AnalyticsSnapshot> {
+  const [days, top, today, total] = await Promise.all([
+    safeQuery<{ day: string; n: number }>(
+      env.DB,
+      "SELECT day, COUNT(*) AS n FROM page_views WHERE day >= date('now', '-13 day') GROUP BY day ORDER BY day ASC",
+    ),
+    safeQuery<{ path: string; n: number }>(
+      env.DB,
+      "SELECT path, COUNT(*) AS n FROM page_views WHERE created_at >= datetime('now', '-7 day') GROUP BY path ORDER BY n DESC LIMIT 8",
+    ),
+    safeQuery<{ n: number }>(env.DB, "SELECT COUNT(*) AS n FROM page_views WHERE day = date('now')"),
+    safeQuery<{ n: number }>(env.DB, 'SELECT COUNT(*) AS n FROM page_views'),
+  ]);
+  return {
+    days,
+    top,
+    today: today[0]?.n ?? 0,
+    total: total[0]?.n ?? 0,
+  };
+}
+
+/** مسیرهایی که نه طرح پایگاه‌داده می‌خواهند و نه نشست کاربر. */
+const ASSET_LIKE =
+  /^\/(static\/|media\/|sw\.js$|manifest\.webmanifest$|favicon\.ico$|robots\.txt$|sitemap\.xml$|api\/pv$)/;
 
 async function imageKeyFrom(
   env: Env,
@@ -214,13 +261,16 @@ app.use('*', async (c, next) => {
 });
 
 // آماده‌سازی خودکار پایگاه داده در محیط تازه (Sites/Preview)
+// برای فایل‌های ایستا اجرا نمی‌شود تا هر درخواست تصویر یک کوئری D1 نخواهد.
 app.use('*', async (c, next) => {
+  if (ASSET_LIKE.test(new URL(c.req.url).pathname)) return next();
   await ensureSchema(c.env);
   await next();
 });
 
 // بارگذاری کاربر جاری در همهٔ مسیرها
 app.use('*', async (c, next) => {
+  if (ASSET_LIKE.test(new URL(c.req.url).pathname)) return next();
   let user: SessionUser | null = null;
   try {
     user = await readSession(c, c.env);
@@ -265,29 +315,30 @@ app.use('/admin/*', adminGuard);
 // پنل دانش‌آموز/دبیر و بخش‌های تازهٔ مدیریت (پیش از مسیرهای قدیمی ثبت می‌شوند)
 registerPortal(app);
 registerAdminExtra(app);
+registerAssistant(app);
 /* ---------------------------------------------------------------- صفحات --- */
 
 app.get('/', async (c) => {
   const env = c.env;
   const settings = await getSettings(env);
   const [news, gallery, counts, achievements, principals] = await Promise.all([
-    query<NewsRow>(
+    safeQuery<NewsRow>(
       env.DB,
       'SELECT * FROM news WHERE is_published = 1 ORDER BY published_at DESC, id DESC LIMIT 3',
     ),
-    query<GalleryRow>(
+    safeQuery<GalleryRow>(
       env.DB,
       'SELECT * FROM gallery_items WHERE is_published = 1 ORDER BY sort_order ASC, id ASC LIMIT 5',
     ),
-    query<{ category: string; n: number }>(
+    safeQuery<{ category: string; n: number }>(
       env.DB,
       'SELECT category, COUNT(*) AS n FROM achievements WHERE is_published = 1 GROUP BY category',
     ),
-    query<AchievementRow>(
+    safeQuery<AchievementRow>(
       env.DB,
       'SELECT * FROM achievements WHERE is_published = 1 ORDER BY created_at DESC LIMIT 3',
     ),
-    query<PrincipalRow>(
+    safeQuery<PrincipalRow>(
       env.DB,
       'SELECT * FROM principals WHERE is_published = 1 ORDER BY is_current DESC, sort_order ASC, id ASC LIMIT 8',
     ),
@@ -304,7 +355,7 @@ app.get('/', async (c) => {
 
 app.get('/about', async (c) => {
   const settings = await getSettings(c.env);
-  const principals = await query<PrincipalRow>(
+  const principals = await safeQuery<PrincipalRow>(
     c.env.DB,
     'SELECT * FROM principals WHERE is_published = 1 ORDER BY is_current DESC, sort_order ASC, id ASC',
   );
@@ -346,7 +397,7 @@ app.get('/career/job/:id', async (c) => {
 
 app.get('/news', async (c) => {
   const settings = await getSettings(c.env);
-  const items = await query<NewsRow>(
+  const items = await safeQuery<NewsRow>(
     c.env.DB,
     'SELECT * FROM news WHERE is_published = 1 ORDER BY published_at DESC, id DESC',
   );
@@ -366,7 +417,7 @@ app.get('/news/:id', async (c) => {
 
 app.get('/achievements', async (c) => {
   const settings = await getSettings(c.env);
-  const items = await query<AchievementRow>(
+  const items = await safeQuery<AchievementRow>(
     c.env.DB,
     'SELECT * FROM achievements WHERE is_published = 1 ORDER BY created_at DESC',
   );
@@ -375,7 +426,7 @@ app.get('/achievements', async (c) => {
 
 app.get('/gallery', async (c) => {
   const settings = await getSettings(c.env);
-  const items = await query<GalleryRow>(
+  const items = await safeQuery<GalleryRow>(
     c.env.DB,
     'SELECT * FROM gallery_items WHERE is_published = 1 ORDER BY sort_order ASC, id ASC',
   );
@@ -409,6 +460,55 @@ app.post('/contact', async (c) => {
     .bind(values.name, values.email, values.phone, values.subject, values.message)
     .run();
   return c.html(contactPage({ settings, user: c.get('user'), sent: true }).value);
+});
+
+/* ------------------------------------------------------------- آمار/اعلان --- */
+
+app.post('/api/pv', async (c) => {
+  try {
+    const body = (await c.req.json()) as { path?: string; ref?: string };
+    const path = String(body.path || '/')
+      .split('?')[0]
+      .split('#')[0]
+      .slice(0, 200);
+    if (!path.startsWith('/') || /^\/(admin|panel|teacher|media|api)/.test(path)) {
+      return c.body(null, 204);
+    }
+    await c.env.DB.prepare("INSERT INTO page_views (path, referrer, day) VALUES (?, ?, date('now'))")
+      .bind(path, String(body.ref || '').slice(0, 200))
+      .run();
+  } catch {
+    /* آمار هرگز نباید صفحه را خراب کند */
+  }
+  return c.body(null, 204);
+});
+
+app.get('/api/notify/feed', async (c) => {
+  const since = (c.req.query('since') || '').slice(0, 30);
+  type Item = { id: string; title: string; url: string; date: string; kind: string };
+  const items: Item[] = [];
+
+  const news = await safeQuery<{ id: number; title: string; published_at: string }>(
+    c.env.DB,
+    'SELECT id, title, published_at FROM news WHERE is_published = 1 ORDER BY published_at DESC, id DESC LIMIT 5',
+  );
+  for (const n of news) {
+    items.push({ id: `n${n.id}`, title: n.title, url: `/news/${n.id}/`, date: n.published_at || '', kind: 'خبر' });
+  }
+
+  const announcements = await safeQuery<{ id: number; title: string; created_at: string }>(
+    c.env.DB,
+    'SELECT id, title, created_at FROM announcements WHERE is_published = 1 ORDER BY created_at DESC LIMIT 5',
+  );
+  for (const a of announcements) {
+    items.push({ id: `a${a.id}`, title: a.title, url: '/panel/', date: a.created_at || '', kind: 'اطلاعیه' });
+  }
+
+  const fresh = items
+    .filter((item) => item.date && (!since || item.date >= since))
+    .sort((a, b) => (a.date < b.date ? 1 : -1))
+    .slice(0, 3);
+  return c.json({ items: fresh, serverTime: new Date().toISOString() });
 });
 
 /* ---------------------------------------------------------------- جستجو --- */
@@ -669,6 +769,7 @@ app.get('/admin', async (c) => {
       user,
       counts: { news, achievements, gallery, announcements, admissions, messages, users },
       latestNews,
+      analytics: await analyticsSnapshot(c.env),
     }).value,
   );
 });
@@ -1216,7 +1317,10 @@ app.get('/media/*', async (c) => {
   const key = decodeURIComponent(c.req.path.replace(/^\/media\//, ''));
   if (!key) return c.notFound();
   const res = await readStoredMedia(c.env, key);
-  return res || c.notFound();
+  if (!res) return c.notFound();
+  const headers = new Headers(res.headers);
+  headers.set('cache-control', 'public, max-age=31536000, immutable');
+  return new Response(res.body, { status: res.status, headers });
 });
 
 /* ------------------------------------------------------------------- سئو --- */
