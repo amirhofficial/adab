@@ -240,6 +240,23 @@
       if (label) label.textContent = on ? 'اعلان‌ها روشن است' : 'روشن‌کردن اعلان روی این دستگاه';
     });
 
+    /* پیام کوتاه روی صفحه تا نتیجهٔ روشن/خاموش شدن معلوم باشد. */
+    let toastEl = null;
+    let toastTimer = 0;
+    const flash = (msg) => {
+      if (!toastEl) {
+        toastEl = document.createElement('div');
+        toastEl.className = 'notify-toast';
+        toastEl.setAttribute('role', 'status');
+        toastEl.setAttribute('aria-live', 'polite');
+        document.body.appendChild(toastEl);
+      }
+      toastEl.textContent = msg;
+      toastEl.classList.add('is-open');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('is-open'), 5200);
+    };
+
     let registration = null;
     const ready = navigator.serviceWorker.register('/sw.js')
       .then((sw) => { registration = sw; return sw; })
@@ -314,20 +331,25 @@
         localStorage.setItem(KEY, '0');
         await unsubscribe();
         paint();
+        flash('🔕 اعلان‌ها خاموش شد؛ دیگر خبری روی این دستگاه نمی‌رسد.');
         return;
       }
       try {
         const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-        if (permission !== 'granted') return;
+        if (permission !== 'granted') {
+          flash('مرورگر اجازه نداد. از تنظیمات همین سایت در مرورگر، اجازهٔ «اعلان» را روشن کن.');
+          return;
+        }
         localStorage.setItem(SINCE, new Date().toISOString());
         if (canPush) {
           const ok = await subscribe();
-          if (!ok) { paint(); return; }
+          if (!ok) { paint(); flash('روشن نشد؛ اتصال اینترنت را بررسی کن و دوباره بزن.'); return; }
         }
         localStorage.setItem(KEY, '1');
         paint();
+        flash('🔔 اعلان‌ها روشن شد؛ از این به بعد خبر و اطلاعیه حتی با بسته بودن سایت هم می‌رسد.');
         if (!canPush) poll();
-      } catch (e) { /* کاربر رد کرد */ }
+      } catch (e) { flash('روشن نشد؛ دوباره امتحان کن.'); }
     }));
 
     paint();
