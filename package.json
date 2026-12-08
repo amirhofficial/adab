@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "db:local": "wrangler d1 migrations apply adab --local",
     "db:remote": "wrangler d1 migrations apply adab --remote",
+    "cloud:setup": "node scripts/setup-cloudflare.mjs",
     "hash-password": "node scripts/hash-password.mjs"
   },
   "dependencies": {
