@@ -19,6 +19,7 @@ const SPRITE = `
     <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 5.5C4 4.5 8 4 12 6.5c4-2.5 8-2 10-1V19c-2-1-6-1.5-10 1-4-2.5-8-2-10-1z"/><path d="M12 6.5V20"/></symbol>
     <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
+    <symbol id="i-bell-off" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/><path d="m5.5 5.5 13 13"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
     <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7.5 15h9"/></symbol>
     <symbol id="i-landmark" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M3 10l9-6 9 6z"/></symbol>
@@ -223,7 +224,7 @@ export function layout(opts: LayoutOptions): Html {
       </button>
 
       <button class="icon-btn notify-btn" type="button" data-notify-toggle aria-pressed="false" aria-label="فعال‌سازی اعلان‌های مرورگر" title="اعلان‌های سایت" hidden>
-        <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+        <svg class="icon notify-btn__icon" aria-hidden="true"><use href="#i-bell-off"/></svg>
         <span class="notify-btn__dot" aria-hidden="true"></span>
       </button>
 

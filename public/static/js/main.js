@@ -229,16 +229,69 @@
     const canPush = 'PushManager' in window;
     const enabled = () => localStorage.getItem(KEY) === '1' && Notification.permission === 'granted';
 
-    const paint = () => btns.forEach((b) => {
-      const on = enabled();
-      b.hidden = false;
-      b.setAttribute('aria-pressed', String(on));
-      b.setAttribute('aria-label', on ? 'اعلان‌های سایت روشن است؛ برای خاموش‌کردن بزنید' : 'روشن‌کردن اعلان‌های سایت');
-      b.title = on ? 'اعلان‌های سایت روشن است — برای خاموش‌کردن بزنید' : 'اعلان خبر و اطلاعیه، حتی وقتی سایت بسته است';
-      /* آیکون و چیدمان دکمه دست‌نخورده می‌ماند؛ فقط متن دکمه‌های متنی عوض می‌شود. */
-      const label = b.querySelector('[data-notify-text]');
-      if (label) label.textContent = on ? 'اعلان‌ها روشن است' : 'روشن‌کردن اعلان روی این دستگاه';
-    });
+    const blocked = () => Notification.permission === 'denied';
+
+    const paint = () => {
+      btns.forEach((b) => {
+        const on = enabled();
+        b.hidden = false;
+        b.setAttribute('aria-pressed', String(on));
+        b.setAttribute('aria-label', on
+          ? 'اعلان‌های سایت روشن است؛ برای خاموش‌کردن بزنید'
+          : blocked() ? 'اعلان‌های سایت در مرورگر بسته است؛ برای راهنما بزنید' : 'روشن‌کردن اعلان‌های سایت');
+        b.title = on
+          ? 'اعلان‌های سایت روشن است — برای خاموش‌کردن بزنید'
+          : blocked() ? 'اعلان‌ها در مرورگر بلاک شده — برای راهنما بزنید' : 'اعلان خبر و اطلاعیه، حتی وقتی سایت بسته است';
+        /* آیکون و چیدمان دکمه دست‌نخورده می‌ماند؛ فقط شمایل و متن عوض می‌شود. */
+        const use = b.querySelector('.notify-btn__icon use');
+        if (use) use.setAttribute('href', on ? '#i-bell' : '#i-bell-off');
+        const label = b.querySelector('[data-notify-text]');
+        if (label) label.textContent = on ? 'اعلان‌ها روشن است' : blocked() ? 'اعلان‌ها در مرورگر بسته است' : 'روشن‌کردن اعلان روی این دستگاه';
+      });
+      showHint();
+    };
+
+    /* نوار باریک بالای صفحه: تا وقتی اعلان روشن نشده، یادآوری می‌کند. */
+    const HINT = 'adab.notify.hint';
+    const unblockHelp = () => flash('در کروم گوشی: سه‌نقطهٔ بالا ← Settings ← Site settings ← Notifications ← این سایت ← Allow. بعد صفحه را دوباره باز کن.');
+
+    let hintEl = null;
+    const showHint = () => {
+      const header = document.querySelector('header') || document.querySelector('.site-header');
+      if (!header) return;
+      if (!hintEl) {
+        hintEl = document.createElement('div');
+        hintEl.className = 'notify-hint';
+        hintEl.setAttribute('role', 'region');
+        hintEl.setAttribute('aria-label', 'اعلان‌های سایت');
+        hintEl.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>'
+          + '<span class="notify-hint__text"></span>'
+          + '<button class="notify-hint__btn" type="button" data-hint-action></button>'
+          + '<button class="notify-hint__close" type="button" aria-label="بستن این پیام">×</button>';
+        header.insertAdjacentElement('afterend', hintEl);
+        hintEl.addEventListener('click', (ev) => {
+          const btn = ev.target.closest('button');
+          if (!btn) return;
+          if (btn.classList.contains('notify-hint__close')) {
+            localStorage.setItem(HINT, '1');
+            hintEl.hidden = true;
+            return;
+          }
+          if (btn.dataset.hintAction === 'help') { unblockHelp(); return; }
+          btns[0].click();
+        });
+      }
+      if (enabled() || localStorage.getItem(HINT) === '1') { hintEl.hidden = true; return; }
+      const off = blocked();
+      hintEl.hidden = false;
+      hintEl.classList.toggle('is-blocked', off);
+      hintEl.querySelector('.notify-hint__text').textContent = off
+        ? 'اعلان‌های این سایت در مرورگر بسته است.'
+        : 'اعلان‌های سایت را روشن کن تا خبر و اطلاعیه را حتی با بسته بودن سایت بگیری.';
+      const act = hintEl.querySelector('[data-hint-action]');
+      act.textContent = off ? 'چطور باز کنم؟' : 'روشن کردن';
+      act.dataset.hintAction = off ? 'help' : 'on';
+    };
 
     /* پیام کوتاه روی صفحه تا نتیجهٔ روشن/خاموش شدن معلوم باشد. */
     let toastEl = null;
@@ -327,6 +380,7 @@
     };
 
     btns.forEach((btn) => btn.addEventListener('click', async () => {
+      if (!enabled() && blocked()) { unblockHelp(); return; }
       if (enabled()) {
         localStorage.setItem(KEY, '0');
         await unsubscribe();
@@ -337,7 +391,8 @@
       try {
         const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
         if (permission !== 'granted') {
-          flash('مرورگر اجازه نداد. از تنظیمات همین سایت در مرورگر، اجازهٔ «اعلان» را روشن کن.');
+          flash('مرورگر اجازه نداد. در تنظیمات سایت در مرورگر، اجازهٔ «اعلان» را روشن کن.');
+          paint();
           return;
         }
         localStorage.setItem(SINCE, new Date().toISOString());

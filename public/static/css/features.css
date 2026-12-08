@@ -152,21 +152,8 @@ body.is-locked-lightbox { overflow: hidden; }
 /* ---------- ۴) دکمهٔ اعلان مرورگر ---------- */
 .notify-btn { position: relative; }
 .notify-btn[hidden] { display: none; }
-/* خاموش: زنگ کم‌رنگ + خط مورب روی آن، تا با یک نگاه معلوم باشد روشن نیست. */
-.notify-btn[aria-pressed='false'] .icon { opacity: .5; }
-.notify-btn[aria-pressed='false']::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  inset-inline-start: 50%;
-  width: 1.5rem;
-  height: 2px;
-  border-radius: 2px;
-  background: currentColor;
-  opacity: .75;
-  transform: translate(-50%, -50%) rotate(-45deg);
-  pointer-events: none;
-}
+/* خاموش: شمایل «زنگ خط‌خورده» (i-bell-off) با رنگ آرام‌تر؛ روشن: زنگ طلایی + نقطه. */
+.notify-btn[aria-pressed='false'] .notify-btn__icon { opacity: .6; }
 .notify-btn__dot {
   position: absolute;
   top: .3rem;
@@ -182,6 +169,50 @@ body.is-locked-lightbox { overflow: hidden; }
 }
 .notify-btn[aria-pressed='true'] .notify-btn__dot { opacity: 1; transform: none; }
 .notify-btn[aria-pressed='true'] { color: var(--color-gold, #C9A227); }
+
+/* نوار باریک بالای سایت: یادآوری روشن‌کردن اعلان‌ها */
+.notify-hint {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .5rem .8rem;
+  background: #f6e7c1;
+  border-bottom: 1px solid rgb(201 162 39 / .35);
+  color: #14301f;
+  font-size: .82rem;
+  line-height: 1.6;
+}
+.notify-hint[hidden] { display: none; }
+.notify-hint .icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: none;
+  color: #8a6a12;
+}
+.notify-hint__text { flex: 1 1 auto; min-width: 0; }
+.notify-hint__btn {
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  padding: .3rem .8rem;
+  background: #14301f;
+  color: #f6e7c1;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.notify-hint__btn:hover { background: #0d2316; }
+.notify-hint__close {
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: #5d4c1c;
+  font-size: 1.1rem;
+  line-height: 1;
+  padding: .2rem .3rem;
+  cursor: pointer;
+}
+.notify-hint.is-blocked { background: #f3dede; border-bottom-color: rgb(176 60 60 / .3); }
 
 /* پیام کوتاه تأیید روشن/خاموش شدن اعلان */
 .notify-toast {
