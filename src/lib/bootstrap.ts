@@ -11,6 +11,9 @@ import { FULL_SCHEMA, FULL_SCHEMA_EXTRA } from './schema';
 
 let ready = false;
 
+/** با هر ستون/جدول تازه در FULL_SCHEMA_EXTRA یک عدد بالا می‌رود. */
+const EXTRAS_VERSION = '1';
+
 /** تقسیم SQL به دستورهای مستقل با احترام به رشته‌های تک‌کوتیشن. */
 export function splitSql(sql: string): string[] {
   const out: string[] = [];
@@ -62,17 +65,41 @@ async function ensureExtras(env: Env): Promise<void> {
       }
     }
   }
+  try {
+    await env.DB.prepare(
+      "INSERT INTO schema_meta (key, value) VALUES ('extras_version', ?)\n       ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    )
+      .bind(EXTRAS_VERSION)
+      .run();
+  } catch (err) {
+    console.error('schema version failed', err instanceof Error ? err.message : err);
+  }
 }
 
 export async function ensureSchema(env: Env): Promise<void> {
   if (ready) return;
+  // یک کوئری برای هر دو پرسش: جدول‌ها ساخته شده‌اند؟ ستون‌های تازه اعمال شده‌اند؟
+  // پیش‌تر در هر نمونهٔ تازهٔ Worker، ۱۲ دستور D1 پشت‌سرهم اجرا می‌شد و
+  // اولین بازدید هر نمونه همین‌جا منتظر می‌ماند.
   try {
     const row = await env.DB.prepare(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'users'",
-    ).first<{ name: string }>();
-    if (!row) {
+      `SELECT
+         (SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'users') AS users_table,
+         (SELECT value FROM schema_meta WHERE key = 'extras_version') AS extras_version`,
+    ).first<{ users_table: string | null; extras_version: string | null }>();
+    if (!row || !row.users_table) {
       await applySchema(env);
+      await ensureExtras(env);
+    } else if (row.extras_version !== EXTRAS_VERSION) {
+      await ensureExtras(env);
     }
+    ready = true;
+    return;
+  } catch {
+    // پایگاه دادهٔ تازه: جدول schema_meta هنوز نیست؛ طرح کامل ساخته می‌شود.
+  }
+  try {
+    await applySchema(env);
     await ensureExtras(env);
     ready = true;
   } catch (err) {

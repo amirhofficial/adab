@@ -1,0 +1,21 @@
+# فایل‌های ایستا: مرورگر بدون پرسیدن دوباره از سرور از نسخهٔ ذخیره‌شده استفاده می‌کند.
+# فونت‌ها و آیکون‌ها تقریباً هرگز تغییر نمی‌کنند.
+/static/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/static/icons/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/static/images/*
+  Cache-Control: public, max-age=604800
+
+# CSS/JS با کش یک‌ساعته و استفاده از نسخهٔ ذخیره‌شده هنگام بررسی نسخهٔ تازه؛
+# بنابراین تغییرهای آیندهٔ سایت هم حداکثر یک ساعت بعد دیده می‌شوند.
+/static/css/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+
+/static/js/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+
+/static/career/*
+  Cache-Control: public, max-age=604800

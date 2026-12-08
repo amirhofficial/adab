@@ -147,9 +147,9 @@ export function layout(opts: LayoutOptions): Html {
   <link rel="apple-touch-icon" href="/static/icons/icon.svg">
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/features.css">
-  <script>(function(){try{if(sessionStorage.getItem('adab.boot')){document.documentElement.classList.add('no-boot');}}catch(e){}})();</script>
+  <script>(function(){try{if(localStorage.getItem('adab.boot')||sessionStorage.getItem('adab.boot')){document.documentElement.classList.add('no-boot');}}catch(e){}})();</script>
   <style>
-    .boot{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.9rem;background:radial-gradient(120% 120% at 50% 0%,#12463a 0%,#0B2A21 55%,#071c16 100%);color:#F6E7C1;text-align:center;padding:2rem;animation:bootAutoHide .6s ease 3.6s forwards}
+    .boot{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.9rem;background:radial-gradient(120% 120% at 50% 0%,#12463a 0%,#0B2A21 55%,#071c16 100%);color:#F6E7C1;text-align:center;padding:2rem;animation:bootAutoHide .4s ease 2s forwards}
     .no-boot .boot{display:none}
     .boot__spark{position:relative;width:6.5rem;height:6.5rem;display:grid;place-items:center}
     .boot__spark::before,.boot__spark::after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(201,162,39,.55)}
@@ -160,7 +160,7 @@ export function layout(opts: LayoutOptions): Html {
     .boot__tag{margin:0;font-size:.8125rem;color:rgba(246,231,193,.7)}
     .boot__bar{width:min(14rem,60vw);height:3px;border-radius:99px;background:rgba(246,231,193,.18);overflow:hidden}
     .boot__bar i{display:block;height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,#C9A227,#F3D9A4);animation:bootLoad 1.15s ease-in-out infinite}
-    .boot.is-done{opacity:0;visibility:hidden;transition:opacity .45s ease,visibility .45s}
+    .boot.is-done{opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s}
     @keyframes bootPulse{0%{transform:scale(.75);opacity:0}45%{opacity:.9}100%{transform:scale(1.12);opacity:0}}
     @keyframes bootSpin{to{transform:rotate(360deg)}}
     @keyframes bootFloat{0%,100%{transform:translateY(-2px)}50%{transform:translateY(2px)}}
@@ -191,12 +191,19 @@ export function layout(opts: LayoutOptions): Html {
           var done = function () {
             if (b.classList.contains('is-done')) return;
             b.classList.add('is-done');
+            // برای بازدیدهای بعدی دیگر نشان داده نمی‌شود؛ همین باعث می‌شد
+            // هر بار ورود به سایت چند ثانیه پشت این پرده بماند.
+            try { localStorage.setItem('adab.boot', '1'); } catch (e) {}
             try { sessionStorage.setItem('adab.boot', '1'); } catch (e) {}
-            setTimeout(function () { b.remove(); }, 700);
+            setTimeout(function () { b.remove(); }, 400);
           };
-          if (document.readyState === 'complete') done();
-          else window.addEventListener('load', done);
-          setTimeout(done, 3200);
+          // به‌جای انتظار برای load (که تا آمدن همهٔ فونت‌ها و تصاویر طول می‌کشد)
+          // به‌محض آماده‌شدن HTML، پرده کنار می‌رود.
+          var soon = function () { requestAnimationFrame(done); };
+          if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', soon);
+          } else soon();
+          setTimeout(done, 900);
         })();
       </script>`
     : ''}
