@@ -27,7 +27,7 @@ const FALLBACK_NEWS: NewsRow[] = [
     summary: 'این متن فقط برای نمایش چیدمان است و با خلاصهٔ واقعی خبر جایگزین می‌شود.',
     body: '',
     category: 'اطلاعیه',
-    image_key: 'static/images/news/news-1.jpg',
+    image_key: 'static/images/news/photo_21228767723_y.jpg',
     image_alt: 'تصویر خبر نمونه ۱',
     published_at: '',
     is_published: 1,
@@ -40,7 +40,7 @@ const FALLBACK_NEWS: NewsRow[] = [
     summary: 'این متن فقط برای نمایش چیدمان است و با خلاصهٔ واقعی خبر جایگزین می‌شود.',
     body: '',
     category: 'رویداد',
-    image_key: 'static/images/news/news-2.jpg',
+    image_key: 'static/images/news/photo_31791216441_x.jpg',
     image_alt: 'تصویر خبر نمونه ۲',
     published_at: '',
     is_published: 1,
@@ -53,7 +53,7 @@ const FALLBACK_NEWS: NewsRow[] = [
     summary: 'این متن فقط برای نمایش چیدمان است و با خلاصهٔ واقعی خبر جایگزین می‌شود.',
     body: '',
     category: 'افتخارات',
-    image_key: 'static/images/news/news-3.jpg',
+    image_key: 'static/images/news/photo_31794664114_x.jpg',
     image_alt: 'تصویر خبر نمونه ۳',
     published_at: '',
     is_published: 1,
@@ -115,7 +115,7 @@ export function homePage(opts: {
 <section class="hero" id="top" aria-labelledby="hero-title">
   <div class="media hero__media">
     ${settings.hero_image ? html`<img src="${mediaUrl(settings.hero_image)}" alt="نمای ساختمان ${settings.name}" width="1600" height="1000" fetchpriority="high" decoding="async">` : html`<img src="/static/images/hero/school-building.jpg" alt="نمای ساختمان مدرسه شهدای ادب" width="1600" height="1000" fetchpriority="high" decoding="async">`}
-    <div class="media__ph"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg><span>جای تصویر اصلی مدرسه</span><code>static/images/hero/school-building.jpg</code></div>
+    <div class="media__ph"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg><span>جای تصویر اصلی مدرسه</span><code>static/images/herophoto_31791224657_x.jpg</code></div>
   </div>
   <span class="hero__arc" aria-hidden="true"></span>
   <div class="container hero__inner">
