@@ -139,7 +139,8 @@ export function layout(opts: LayoutOptions): Html {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${opts.title}">
   <meta name="twitter:description" content="${seoDescription}">
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preload" href="/static/fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/Vazirmatn-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/icons/icon.svg">

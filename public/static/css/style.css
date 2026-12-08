@@ -39,23 +39,19 @@
   --ease: cubic-bezier(.22, .61, .36, 1);
 }
 
-/* ---------- 2) FONT: وزیرمتن ----------
-   فایل‌ها را در static/fonts/ بگذارید:
+/* ---------- 2) FONT: وزیرمتن (میزبانی محلی، بدون CDN) ----------
+   فایل‌ها در static/fonts/ قرار دارند:
    Vazirmatn-Regular.woff2 · Vazirmatn-Medium.woff2 · Vazirmatn-Bold.woff2 · Vazirmatn-ExtraBold.woff2
-   (دانلود از github.com/rastikerdar/vazirmatn → پوشه fonts/webfonts)
-   خط دوم (CDN) فقط موقت است تا فایل‌های محلی را اضافه کنید؛ بعد از آن حذفش کنید. */
+   وابستگی به CDN حذف شد تا روی شبکهٔ موبایل و اینترنت ایران هیچ درخواست
+   بیرونی‌ای برای نمایش متن لازم نباشد. */
 @font-face { font-family: "Vazirmatn"; font-weight: 400; font-style: normal; font-display: swap;
-  src: url("../fonts/Vazirmatn-Regular.woff2") format("woff2"),
-       url("https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/fonts/webfonts/Vazirmatn-Regular.woff2") format("woff2"); }
+  src: url("../fonts/Vazirmatn-Regular.woff2") format("woff2"); }
 @font-face { font-family: "Vazirmatn"; font-weight: 500; font-style: normal; font-display: swap;
-  src: url("../fonts/Vazirmatn-Medium.woff2") format("woff2"),
-       url("https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/fonts/webfonts/Vazirmatn-Medium.woff2") format("woff2"); }
+  src: url("../fonts/Vazirmatn-Medium.woff2") format("woff2"); }
 @font-face { font-family: "Vazirmatn"; font-weight: 700; font-style: normal; font-display: swap;
-  src: url("../fonts/Vazirmatn-Bold.woff2") format("woff2"),
-       url("https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/fonts/webfonts/Vazirmatn-Bold.woff2") format("woff2"); }
+  src: url("../fonts/Vazirmatn-Bold.woff2") format("woff2"); }
 @font-face { font-family: "Vazirmatn"; font-weight: 800; font-style: normal; font-display: swap;
-  src: url("../fonts/Vazirmatn-ExtraBold.woff2") format("woff2"),
-       url("https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/fonts/webfonts/Vazirmatn-ExtraBold.woff2") format("woff2"); }
+  src: url("../fonts/Vazirmatn-ExtraBold.woff2") format("woff2"); }
 
 /* ---------- 3) BASE ---------- */
 *, *::before, *::after { box-sizing: border-box; }

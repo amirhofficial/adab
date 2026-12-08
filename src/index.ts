@@ -1376,6 +1376,7 @@ async function notFoundPage(c: any) {
 }
 
 app.notFound(async (c) => {
+  const path = new URL(c.req.url).pathname;
   // در Freebuff Sites فایل‌های ایستا از binding دارایی‌ها سرو می‌شوند.
   if (c.env.ASSETS) {
     try {
@@ -1384,6 +1385,11 @@ app.notFound(async (c) => {
     } catch {
       /* دارایی‌ها در دسترس نیستند؛ صفحهٔ ۴۰۴ معمول */
     }
+  }
+  // درخواست‌های دارایی (فونت، تصویر، اسکریپت) نباید صفحهٔ HTML سنگین و
+  // کوئری دیتابیس بگیرند؛ روی موبایل همین باعث می‌شد صفحه دیر باز شود.
+  if (ASSET_LIKE.test(path) || /\.[a-z0-9]{2,5}$/i.test(path)) {
+    return c.text('Not Found', 404, { 'content-type': 'text/plain; charset=utf-8' });
   }
   return notFoundPage(c);
 });
